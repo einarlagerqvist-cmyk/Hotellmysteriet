@@ -2468,7 +2468,7 @@ function renderSerialMurderUI(task) {
         const inp = document.createElement('input');
         inp.type = 'text'; inp.className = 'hm-answer-input';
         inp.style.cssText = 'text-transform:none; letter-spacing:0; font-size:0.9rem;';
-        inp.placeholder = 'Hva avslørte at dette var mord?';
+        inp.placeholder = 'Mord eller selvmord? Hva avslørte det?';
         inp.autocomplete = 'off';
 
         const caseErrorEl = document.createElement('div');
@@ -2536,7 +2536,23 @@ function renderSerialMurderUI(task) {
         submitCaseBtn.addEventListener('click', () => {
             const val = inp.value.trim();
 
+            if (!val) { caseErrorEl.textContent = 'Skriv et stikkord.'; return; }
+
             if (!c.isMurder) {
+                const low = val.toLowerCase();
+                const saidSuicide = !/ikke\s*(et\s*)?selvmord/.test(low)
+                    && /selvmord|tok livet|ikke\s*(et\s*)?(drap|mord)/.test(low);
+                if (saidSuicide) {
+                    caseState[c.id] = 'correct';
+                    btn.classList.remove('hm-serial-btn-active');
+                    btn.classList.add('hm-serial-btn-correct');
+                    inp.classList.add('correct');
+                    lockCase();
+                    feedbackBox.innerHTML = `<div class="hm-hint-box"><div class="hm-hint-warning">Riktig</div><div class="hm-hint-text">Dette var et selvmord.</div></div>`;
+                    feedbackBox.style.display = 'block';
+                    checkAllDone();
+                    return;
+                }
                 btn.classList.remove('hm-serial-btn-active');
                 btn.classList.add('hm-serial-btn-wrong');
                 lockCase();

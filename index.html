@@ -146,7 +146,7 @@
 </div>
 
 <!-- Real data + logic (CONFIG, UI_TEXT, Storage, scoring) — verbatim copy of script.js, init() neutralised -->
-<script src="script.js?v=20261021d"></script>
+<script src="script.js?v=20261123a"></script>
 
 <!-- Evidence Board view layer (reuses the globals above; declares nothing that collides) -->
 <script>
@@ -572,7 +572,7 @@ function openCase(c, folder, ctx){
   if(!folder.classList.contains("pending") || folder.classList.contains("locked")) return;
   curCase = { c, folder, ctx, hintShown:false };
   $("#cs-label").textContent = c.label;
-  $("#cs-prompt").textContent = L("Hva avslørte at dette var mord? Stikkord holder.","What revealed this was murder? Keywords are fine.","Kva avslørte at dette var mord? Stikkord held.");
+  $("#cs-prompt").textContent = L("Mord eller selvmord? Skriv hva som avslørte det. Stikkord holder.","Murder or suicide? Write what revealed it. Keywords are fine.","Mord eller sjølvmord? Skriv kva som avslørte det. Stikkord held.");
   const inp=$("#cs-input"); inp.value=""; inp.classList.remove("wrong","right"); inp.disabled=false; inp.placeholder=L("Stikkord…","Keyword…","Stikkord…");
   $("#cs-err").textContent=""; $("#cs-hint").innerHTML="";
   $("#cs-hintbtn").textContent = L("Vis hint (−5 min)","Show hint (−5 min)","Vis hint (−5 min)");
@@ -583,17 +583,28 @@ function openCase(c, folder, ctx){
   if(finePointer) setTimeout(()=>inp.focus(), 120);
 }
 function closeCase(){ $("#case-sheet").classList.remove("open"); curCase=null; }
+// A non-murder case answered as suicide is a correct call, not a wrong one. Negations ("ikke selvmord") don't count.
+function isSuicideAnswer(v){
+  v = v.toLowerCase();
+  if(/ikke\s*(et\s*)?selvmord|ikkje\s*(eit\s*)?sjølvmord|not\s*(a\s*)?suicide/.test(v)) return false;
+  return /selvmord|sjølvmord|suicide|tok livet|ikke\s*(et\s*)?(drap|mord)|ikkje\s*(eit\s*)?(drap|mord)|not\s*(a\s*)?murder/.test(v);
+}
 (function wireSheet(){
   $("#cs-close").addEventListener("click", closeCase);
   $("#cs-input").addEventListener("keydown", e=>{ if(e.key==="Enter") $("#cs-check").click(); });
   $("#cs-check").addEventListener("click", ()=>{
     if(!curCase) return; const {c, folder, ctx}=curCase; const val=$("#cs-input").value.trim();
+    if(!val){ $("#cs-err").textContent = L("Skriv et stikkord.","Write a keyword.","Skriv eit stikkord."); return; }
     if(!c.isMurder){
+      if(isSuicideAnswer(val)){
+        folder.classList.remove("pending"); folder.classList.add("correct"); ctx.caseState[c.id]="correct";
+        $("#cs-hint").innerHTML = `<div class="hint"><b>${L("Riktig","Correct","Rett")}</b>${L("Dette var et selvmord.","This was a suicide.","Dette var eit sjølvmord.")}</div>`;
+        ctx.checkAll(); setTimeout(closeCase, 1200); return;
+      }
       folder.classList.remove("pending"); folder.classList.add("wrong"); ctx.caseState[c.id]="notMurder";
       $("#cs-hint").innerHTML = `<div class="hint"><b>${L("Ikke drap","Not murder","Ikkje drap")}</b>${L("Dette var faktisk et selvmord.","This was actually a suicide.","Dette var faktisk eit sjølvmord.")}</div>`;
       ctx.checkAll(); setTimeout(closeCase, 1200); return;
     }
-    if(!val){ $("#cs-err").textContent = L("Skriv stikkordet som avslører drapet.","Write the keyword that reveals it.","Skriv stikkordet som avslører drapet."); return; }
     if(c.clue && !c.clue.some(kw=> val.toLowerCase().includes(kw.toLowerCase()))){ const inp=$("#cs-input"); inp.classList.remove("wrong"); void inp.offsetWidth; inp.classList.add("wrong"); $("#cs-err").textContent = L("Ikke helt riktig. Les saksmappen igjen.","Not quite. Read the case file again.","Ikkje heilt rett. Les saksmappa igjen."); setTimeout(()=>inp.classList.remove("wrong"),550); return; }
     folder.classList.remove("pending"); folder.classList.add("correct"); ctx.caseState[c.id]="correct";
     ctx.checkAll(); setTimeout(closeCase, 550);
