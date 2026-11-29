@@ -1956,6 +1956,9 @@ const Storage = {
         }
         return this._local.getVisits(mysteryId);
     },
+    async logStart(mysteryId, start) {
+        if (this._firebase) { try { await this._firebase.ref(`starts/${mysteryId}`).push(start); } catch (e) {} }
+    },
     async logVisit(mysteryId, visit) {
         if (this._firebase) { try { await this._firebase.ref(`visits/${mysteryId}`).push(visit); return; } catch (e) {} }
         this._local.logVisit(mysteryId, visit);
@@ -1970,7 +1973,7 @@ const SessionStore = {
     save() {
         if (!state.startTime) return;
         const data = {
-            mysteryId: state.mysteryId, teamName: state.teamName, startTime: state.startTime,
+            mysteryId: state.mysteryId, teamName: state.teamName, players: state.players || 0, startTime: state.startTime,
             currentTask: state.currentTask, hintsUsed: state.hintsUsed, gaveUpCount: state.gaveUpCount,
             timerVisible: state.timerVisible, taskStats: state.taskStats, taskStartTime: state.taskStartTime,
             unlockedLocks: state.unlockedLocks || []
@@ -2646,7 +2649,7 @@ async function finishGame() {
     } else { detailEl.textContent = T('noHints'); penaltyEl.textContent = ""; }
     document.getElementById("result-final-message").textContent = state.mystery.finalMessage;
     document.getElementById("result-reward").innerHTML = rewardHtml(state.mystery.tasks[state.currentTask]);
-    const entries = await Storage.getEntries(state.mysteryId);
+    const entries = onlyTodayForHafslund(state.mysteryId, await Storage.getEntries(state.mysteryId));
     entries.sort((a, b) => (a.totalTime || a.time) - (b.totalTime || b.time));
     const rank = entries.findIndex(e => e.team === state.teamName && e.totalTime === totalTime) + 1;
     const rankEl = document.getElementById("result-rank");
@@ -2761,10 +2764,18 @@ async function showLeaderboard() {
     loadLeaderboard(state.preselected ? state.mysteryId : null, defaultBtn);
 }
 
+// Hafslund: hver gruppe konkurrerer bare mot lag fra samme dato (samme datoformat som lagres i entry.date).
+// «Alle»-filteret viser fortsatt alle tidligere resultater.
+function onlyTodayForHafslund(mysteryId, entries) {
+    if (mysteryId !== "hafslund") return entries;
+    const today = new Date().toISOString().split("T")[0];
+    return entries.filter(e => e.date === today);
+}
+
 async function loadLeaderboard(mysteryId, activeBtn) {
     document.querySelectorAll(".hm-filter-btn").forEach(b => b.classList.remove("active"));
     if (activeBtn && activeBtn.classList) activeBtn.classList.add("active");
-    const entries = await Storage.getEntries(mysteryId);
+    const entries = onlyTodayForHafslund(mysteryId, await Storage.getEntries(mysteryId));
     entries.sort((a, b) => (a.totalTime || a.time) - (b.totalTime || b.time));
     renderLeaderboardList("leaderboard-list", entries);
     if (state.isAdmin) {

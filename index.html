@@ -37,6 +37,10 @@
       <div class="entry__rule"></div>
       <label class="entry__label" id="entry-label" for="team-input">Lagets navn</label>
       <input id="team-input" class="field-input" type="text" maxlength="30" autocomplete="off" placeholder="Skriv inn lagnavnet…">
+      <div id="size-wrap" style="display:none;margin-top:14px">
+        <label class="entry__label" id="size-label" for="size-input">Hvor mange er dere på laget?</label>
+        <input id="size-input" class="field-input" type="number" inputmode="numeric" min="1" max="99" step="1" autocomplete="off" placeholder="Antall personer">
+      </div>
       <button class="btn-primary" id="btn-begin" disabled>Start etterforskningen</button>
       <button class="entry__back" id="btn-entry-back">◂ Tilbake til arkivet</button>
     </div></div>
@@ -146,7 +150,7 @@
 </div>
 
 <!-- Real data + logic (CONFIG, UI_TEXT, Storage, scoring) — verbatim copy of script.js, init() neutralised -->
-<script src="script.js?v=20261123a"></script>
+<script src="script.js?v=20261129a"></script>
 
 <!-- Evidence Board view layer (reuses the globals above; declares nothing that collides) -->
 <script>
@@ -216,7 +220,9 @@ async function goEntry(id){
   setLangFor(id); applyChrome();
   $("#entry-title").textContent = res.name;
   $("#team-input").value = state.teamName || "";
-  $("#btn-begin").disabled = !$("#team-input").value.trim();
+  $("#size-wrap").style.display = TEAM_SIZE_IDS.includes(id) ? "" : "none";
+  $("#size-input").value = state.players || "";
+  updateBeginEnabled();
 
   if(state.preselected){
     const visitFlag = "hm_visit_"+id;
@@ -230,9 +236,15 @@ async function goEntry(id){
   if(finePointer) setTimeout(()=>$("#team-input").focus(), 120);
 }
 
-$("#team-input").addEventListener("input", ()=>{ $("#btn-begin").disabled = !$("#team-input").value.trim(); });
+const TEAM_SIZE_IDS = ["leangkollen","fleischers","karljohansvern","sundvolden","andalsnes","soria-moria"];
+function needsSize(){ return TEAM_SIZE_IDS.includes(state.mysteryId); }
+function readSize(){ const n = parseInt($("#size-input").value,10); return (n>=1 && n<=99) ? n : 0; }
+function updateBeginEnabled(){ $("#btn-begin").disabled = !$("#team-input").value.trim() || (needsSize() && !readSize()); }
+$("#team-input").addEventListener("input", updateBeginEnabled);
+$("#size-input").addEventListener("input", updateBeginEnabled);
+$("#size-input").addEventListener("keydown", e=>{ if(e.key==="Enter" && !$("#btn-begin").disabled) $("#btn-begin").click(); });
 $("#team-input").addEventListener("keydown", e=>{ if(e.key==="Enter" && !$("#btn-begin").disabled) $("#btn-begin").click(); });
-$("#btn-begin").addEventListener("click", ()=>{ state.teamName = $("#team-input").value.trim(); if(state.teamName) enterBoard(); });
+$("#btn-begin").addEventListener("click", ()=>{ state.teamName = $("#team-input").value.trim(); state.players = needsSize() ? readSize() : 0; if(state.teamName && (!needsSize() || state.players)){ Promise.resolve(storageReadyPromise).then(()=> Storage.logStart(state.mysteryId, { team: state.teamName, ...(state.players ? { players: state.players } : {}), date: new Date().toISOString(), ts: Date.now() })).catch(()=>{}); enterBoard(); } });
 $("#btn-entry-back").addEventListener("click", ()=>{ state.preselected = false; show("menu"); });
 
 /* =========================================================================
@@ -772,7 +784,7 @@ async function finishGame(){
   state.elapsed = Date.now() - state.startTime;
   const penalty = state.hintsUsed*CONFIG.penaltyPerHint + state.gaveUpCount*CONFIG.penaltyPerGiveUp;
   const totalTime = state.elapsed + penalty;
-  const entry = { team:state.teamName, time:state.elapsed, hints:state.hintsUsed, gaveUp:state.gaveUpCount, penalty, totalTime, date:new Date().toISOString().split("T")[0], taskStats:state.taskStats };
+  const entry = { team:state.teamName, ...(state.players ? { players:state.players } : {}), time:state.elapsed, hints:state.hintsUsed, gaveUp:state.gaveUpCount, penalty, totalTime, date:new Date().toISOString().split("T")[0], taskStats:state.taskStats };
   try { await Storage.saveEntry(state.mysteryId, entry); } catch(e){ console.warn("save failed", e); }
   $("#final-time").textContent = fmtT(totalTime);
   const parts=[];
@@ -782,7 +794,7 @@ async function finishGame(){
   $("#final-message").textContent = state.mystery.finalMessage || "";
   const lastTask = state.mystery.tasks[state.mystery.tasks.length-1];
   $("#final-reward").innerHTML = (lastTask && lastTask.reward && lastTask.reward.image) ? `<img src="${lastTask.reward.image}" alt="${esc(lastTask.reward.alt||'')}">` : "";
-  let entries=[]; try { entries = await Storage.getEntries(state.mysteryId); } catch(e){ entries=[]; }
+  let entries=[]; try { entries = onlyTodayForHafslund(state.mysteryId, await Storage.getEntries(state.mysteryId)); } catch(e){ entries=[]; }
   entries.sort((a,b)=>(a.totalTime||a.time)-(b.totalTime||b.time));
   renderTidstavle(entries, totalTime);
   $("#tid-sub").textContent = state.mystery.name;
@@ -885,7 +897,7 @@ function renderLBEntries(entries){
 
 async function loadLB(mysteryId, activeBtn){
   $$(".fbtn").forEach(b=>b.classList.remove("active")); if(activeBtn) activeBtn.classList.add("active");
-  let entries=[]; try { entries = await Storage.getEntries(mysteryId); } catch(e){}
+  let entries=[]; try { entries = onlyTodayForHafslund(mysteryId, await Storage.getEntries(mysteryId)); } catch(e){}
   entries.sort((a,b)=>(a.totalTime||a.time)-(b.totalTime||b.time));
   renderLBEntries(entries);
 
@@ -1041,7 +1053,7 @@ function applyEnLabels(){
   const set=(sel,txt)=>{ const el=$(sel); if(el) el.textContent=txt; };
   const ph =(sel,txt)=>{ const el=$(sel); if(el) el.placeholder=txt; };
   set("#btn-lb","View leaderboard"); set("#btn-admin","admin");
-  set("#entry-kicker","New investigation"); set("#entry-label","Team name");
+  set("#entry-kicker","New investigation"); set("#entry-label","Team name"); set("#size-label","How many are on your team?"); ph("#size-input","Number of people");
   set("#btn-begin","Start the investigation"); ph("#team-input","Enter team name…"); set("#btn-entry-back","◂ Back to the archive");
   set("#btn-board-back","◂ Pause");
   set("#verdict-stamp","Solved"); set("#verdict-kicker","Case conclusion"); set("#verdict-title","The case is solved");
@@ -1062,6 +1074,7 @@ function applyChrome(){
   const ph =(sel,txt)=>{ const e=$(sel); if(e) e.placeholder=txt; };
   set("#entry-kicker", L("Ny etterforskning","New investigation","Ny etterforsking"));
   set("#entry-label", L("Lagets navn","Team name","Lagets namn"));
+  set("#size-label", L("Hvor mange er dere på laget?","How many are on your team?","Kor mange er de på laget?")); ph("#size-input", L("Antall personer","Number of people","Tal personar"));
   set("#btn-begin", L("Start etterforskningen","Start the investigation","Start etterforskinga"));
   ph("#team-input", L("Skriv inn lagnavnet…","Enter team name…","Skriv inn lagnamnet…"));
   set("#btn-entry-back", L("◂ Tilbake til arkivet","◂ Back to the archive","◂ Tilbake til arkivet"));
@@ -1120,7 +1133,7 @@ async function ebInit(){
 
 function resumeBoard(sess){
   const m = raw(sess.mysteryId); if(!m) return;
-  state.mysteryId=sess.mysteryId; state.teamName=sess.teamName; state.startTime=sess.startTime;
+  state.mysteryId=sess.mysteryId; state.teamName=sess.teamName; state.players=sess.players||0; state.startTime=sess.startTime;
   state.currentTask=sess.currentTask||0; state.hintsUsed=sess.hintsUsed||0; state.gaveUpCount=sess.gaveUpCount||0;
   state.unlockedLocks = Array.isArray(sess.unlockedLocks) ? sess.unlockedLocks.slice() : [];
   state.timerVisible = sess.timerVisible!==false; state.mystery=getMystery(m); state.started=true;
