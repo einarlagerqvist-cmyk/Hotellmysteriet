@@ -9,13 +9,20 @@
       "firebase.json",
       ".firebaserc",
       "**/.*",
+      "**/.*/**",
       ".git/**",
       ".firebase/**",
       "CLAUDE.md",
       "*.backup",
       "Mysterier",
       "Mysterier/**",
-      "database.rules.json"
+      "database.rules.json",
+      "OPPGAVEBIBLIOTEK.md",
+      "PRODUCT.md",
+      "radata/**",
+      "scripts/**",
+      "tmp_portretter/**",
+      "audio/fleischers/lines/**"
     ],
     "headers": [
       { "source": "/", "headers": [ { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" } ] },
