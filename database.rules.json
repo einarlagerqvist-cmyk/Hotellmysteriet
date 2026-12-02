@@ -21,6 +21,18 @@
         ".write": true
       }
     },
+    "starts": {
+      ".read": true,
+      "$mysteryId": {
+        ".write": true
+      }
+    },
+    "wrong": {
+      ".read": true,
+      "$mysteryId": {
+        ".write": true
+      }
+    },
     "visits": {
       ".read": true,
       "$mysteryId": {

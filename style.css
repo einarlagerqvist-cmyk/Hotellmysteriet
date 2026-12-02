@@ -190,7 +190,9 @@ button{ font-family:inherit; cursor:pointer; border:none; background:none; color
 .evid-image figcaption{ margin-top:6px; font-size:.6rem; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-faint); text-align:center; }
 
 .answer-area{ margin-top:18px; }
-.answer-row{ display:flex; gap:8px; }
+.answer-row{ display:flex; flex-direction:column; gap:8px; }
+.answer-row .answer-input{ flex:none; width:100%; min-height:5.2em; resize:none; text-align:left; text-transform:none; letter-spacing:.02em; line-height:1.35; }
+.answer-row .answer-submit{ width:100%; }
 .answer-input,.codelock__input{ flex:1; min-width:0; padding:13px 14px; font-family:'Special Elite',monospace; font-size:1rem; text-align:center; text-transform:uppercase; letter-spacing:.1em; color:var(--ink); background:rgba(255,255,255,.72); border:1.5px solid rgba(60,42,18,.65); border-radius:3px; outline:none; box-shadow:inset 0 1px 3px rgba(60,42,18,.08); }
 .answer-input:focus,.codelock__input:focus{ border-color:var(--ink); box-shadow:0 0 0 2.5px rgba(33,26,18,.28), inset 0 1px 3px rgba(60,42,18,.06); }
 .answer-input.wrong,.codelock__input.wrong{ border-color:var(--stamp); animation:shake .4s ease; }
