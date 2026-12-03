@@ -1872,10 +1872,10 @@ const CONFIG = {
                     explanation: "«Selskapet» er rotter. Heggelund slapp rotter løs på hoteller for å ødelegge ryktet og presse prisen, og kjøpte dem billig etter konkursen. Nordlys (1894) og Fjordheim (1896) endte begge hos ham. På Sandven skulle seks kasser komme lørdag 28. august, samme dag som fristen han hadde gitt Nils. Han hadde lovet 55 000 i juli og la frem 22 000, under hotellets gjeld på ca. 40 000."
                 },
                 {
-                    question: "Behold konvolutt 2, dere trenger ingen ny ennå.\n\nNoen forsøkte å brenne en lapp på hotellet i går, men ilden ga opp før papiret gjorde det. Lensmannen har ikke sett i peisene.\n\nFinn lappen. Hvem later den til å være fra?",
+                    question: "Behold konvolutt 2, dere trenger ingen ny ennå.\n\nNoen forsøkte å brenne en lapp på hotellet i går, men ilden ga opp før papiret gjorde det. Lensmannen har ikke sett i peisen i Damesalongen.\n\nFinn lappen. Hvem later den til å være fra?",
                     answer: ["Nils", "Nils Sandven", "Sandven", "direktøren", "N. S."],
                     answerContains: ["nils", "sandven", "direktør", "n.s"],
-                    hint: "Se i peisen i Damesalongen.",
+                    hint: "Let nede i asken i den kalde peisen. Se på initialene nederst på lappen, og sammenlign med navnene i avhørene.",
                     explanation: "Lappen er signert N. S. og lokker Heggelund alene til Sjøhuset med løfte om å signere kontrakten. Den later til å komme fra Nils Sandven."
                 },
                 {

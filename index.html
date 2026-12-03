@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600&family=Special+Elite&family=Caveat:wght@600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20261130a">
+<link rel="stylesheet" href="style.css?v=20261203a">
 </head>
 <body>
 <div class="app">
@@ -55,6 +55,7 @@
         <div class="hud__timer" id="board-timer" title="Skjul/vis tid">00:00:00</div>
       </div>
       <div class="viewport" id="viewport"><div class="world" id="world"><svg class="strings" id="strings" aria-hidden="true"></svg></div></div>
+      <button type="button" class="board__home" id="btn-board-home" hidden></button>
     </div></div>
 
     <div class="overlay" id="overlay"><div class="verdict">
@@ -150,7 +151,7 @@
 </div>
 
 <!-- Real data + logic (CONFIG, UI_TEXT, Storage, scoring) — verbatim copy of script.js, init() neutralised -->
-<script src="script.js?v=20261203a"></script>
+<script src="script.js?v=20261203b"></script>
 
 <!-- Evidence Board view layer (reuses the globals above; declares nothing that collides) -->
 <script>
@@ -177,9 +178,7 @@ const fmtT = ms => formatTime(ms);                       // HH:MM:SS — keeps o
 
 const CARD_STYLES = ["doc","note","photo"];
 const DECOR_TYPES = ["sticky","question","suspect","photo","sticky","map","question","news","suspect","poster","sticky","print"];
-const STICKIES = EN ? ["Check the cellar","Who's lying?","Follow the money","The doorman saw something","The clock is wrong","Ask the cook","No alibi"]
-                    : ["Sjekk kjelleren","Hvem lyver?","Følg pengene","Dørvakten så noe","Klokken stemmer ikke","Spør kokken","Mangler alibi"];
-const QWORDS = EN ? ["Motive?","Alibi?","Witness?","Who?","Why?","When?","Weapon?"] : ["Motiv?","Alibi?","Vitne?","Hvem?","Hvorfor?","Når?","Våpen?"];
+// Pyntelappene har bevisst ingen tekst: spillere leste «Sjekk kjelleren» o.l. som ekte spor.
 const SUSNAMES = EN ? ["Suspect?","Witness","Guest 4","Unknown","Staff"] : ["Mistenkt?","Vitne","Gjest nr. 4","Ukjent","Personalet"];
 const FACE_SVG = `<div class="sus__face" aria-hidden="true"></div>`;
 const STAMP_SOLVED = L("Løst","Solved"), STAMP_REVEALED = L("Avslørt","Revealed");
@@ -295,8 +294,8 @@ function buildBoard(){
     const tack = (type==="sticky") ? `<span class="tape"></span>` : `<span class="pin"></span>`;
     let body;
     switch(type){
-      case "sticky":   body = `<div class="sticky__txt">${STICKIES[i%STICKIES.length]}</div>`; break;
-      case "question": body = `<div class="q__word">${QWORDS[i%QWORDS.length].slice(0,-1)}<span>?</span></div>`; break;
+      case "sticky":   body = `<div class="sticky__scribble" aria-hidden="true"></div>`; break;
+      case "question": body = `<div class="q__word" aria-hidden="true"><span>?</span></div>`; break;
       case "suspect":  body = `${FACE_SVG}<div class="sus__label">${SUSNAMES[i%SUSNAMES.length]}</div>`; break;
       case "map":      body = `<div class="decor__lines"></div><span class="decor__tag">${L("Kart","Map")}</span>`; break;
       case "photo":    body = `<div class="decor__img"></div>`; break;
@@ -412,7 +411,7 @@ function openLock(el, silent){
   if(shut) shut.hidden = true;
   if(open) open.hidden = false;
   if(!silent){
-    const refit = ()=> { layoutBoard(); cameraTo(camForCard(el), reduceMotion?0:380); };
+    const refit = ()=> { layoutBoard(); cameraTo(camForCard(el, open), reduceMotion?0:380); };
     refit();
     // the revealed image's true height isn't known until it finishes loading, so the
     // first refit can be based on a too-short card; refit again once it has (fixes the
@@ -469,6 +468,7 @@ function wireLock(el, task, i){
     h.innerHTML = `<b>${L("Hint · 5 min strafftid","Hint · 5 min penalty","Hint · 5 min strafftid")}</b>${esc(task.hint||"")}`;
     $(".codelock__shut", el).insertBefore(h, $(".toolrow", el));
     if(giveupBtn) giveupBtn.style.display="";
+    layoutBoard(); cameraTo(camForCard(el, $(".codelock__shut .toolrow", el)), reduceMotion?0:380);
   });
   if(giveupBtn) giveupBtn.addEventListener("click", async ()=>{
     if(!await showConfirm(L("Er dere sikre? Dette koster +10 minutter strafftid.","Are you sure? This costs +10 minutes penalty."),L("Gi opp","Give up"),L("Prøv videre","Keep trying"),L("GI OPP","GIVE UP"))) return;
@@ -525,7 +525,7 @@ function wireCard(el, task, i){
         const noteEl = $(".js-note", el);
         if(noteEl) noteEl.textContent = task.followUp.answerHint ? `📝 ${task.followUp.answerHint}` : kwNoteText();
         input.value=""; input.classList.remove("wrong","right"); err.textContent="";
-        layoutBoard(); cameraTo(camForCard(el), reduceMotion?0:300); if(finePointer) input.focus({preventScroll:true});
+        layoutBoard(); cameraTo(camForCard(el, $(".answer-area", el)), reduceMotion?0:300); if(finePointer) input.focus({preventScroll:true});
       } else {
         solveCard(el, task, i, input.value, false, (followUp && task.followUp) ? task.followUp.explanation : task.explanation);
       }
@@ -545,7 +545,7 @@ function wireCard(el, task, i){
     h.innerHTML = `<b>${L("Hint · 5 min strafftid","Hint · 5 min penalty")}</b>${esc(htext||"")}`;
     $(".answer-area", el).insertBefore(h, $(".toolrow", el));
     giveup.style.display="";
-    layoutBoard(); cameraTo(camForCard(el), reduceMotion?0:380);
+    layoutBoard(); cameraTo(camForCard(el, $(".toolrow", el)), reduceMotion?0:380);
   });
   giveup.addEventListener("click", async ()=>{
     if(!await showConfirm(L("Er dere sikre? Dette koster +10 minutter strafftid.","Are you sure? This costs +10 minutes penalty."),L("Gi opp","Give up"),L("Prøv videre","Keep trying"),L("GI OPP","GIVE UP"))) return;
@@ -575,9 +575,9 @@ function solveCard(el, task, i, shownAnswer, gaveUp, explanation){
 
   const advanceDelay = gaveUp ? 3400 : 360;   // give-up reveal (+ explanation) needs real reading time before the camera pans away
   const isLast = state.currentTask === state.mystery.tasks.length - 1;
-  if(isLast){ updateProgress(); layoutBoard(); setCam(camForCard(el)); applyCam(); cameraTo(camForOverview(), reduceMotion?0:900); setTimeout(finishGame, reduceMotion?150:(gaveUp?3400:1300)); return; }
+  if(isLast){ updateProgress(); layoutBoard(); setCam(camForCard(el, $(".solved-answer", el))); applyCam(); cameraTo(camForOverview(), reduceMotion?0:900); setTimeout(finishGame, reduceMotion?150:(gaveUp?3400:1300)); return; }
   state.currentTask++; state.taskStartTime = Date.now(); SessionStore.save();
-  applyStates(); layoutBoard(); setCam(camForCard(el)); applyCam(); updateProgress();   // recentre on the just-solved card so the reflow doesn't jump
+  applyStates(); layoutBoard(); setCam(camForCard(el, $(".solved-answer", el))); applyCam(); updateProgress();   // recentre on the just-solved card so the reflow doesn't jump
   setTimeout(()=> advanceCamera(state.currentTask+1), advanceDelay);
 }
 
@@ -651,7 +651,7 @@ function wireSerial(el, task, i){
   let revealed=0;
   function updateProgressLabel(){ progress.textContent = L(`Sak ${Math.min(revealed,folders.length)} av ${folders.length} åpnet`,`Case ${Math.min(revealed,folders.length)} of ${folders.length} opened`,`Sak ${Math.min(revealed,folders.length)} av ${folders.length} opna`); }
   function revealNext(){ if(revealed>=folders.length) return; folders[revealed].classList.remove("locked"); revealed++; updateProgressLabel(); }
-  function checkAll(){ const done = task.cases.filter(c=>c.isMurder).every(c=> caseState[c.id]==="correct"||caseState[c.id]==="gaveUp"); proceed.style.display = done?"block":"none"; if(done){ layoutBoard(); cameraTo(camForCard(el), reduceMotion?0:300); } revealNext(); }
+  function checkAll(){ const done = task.cases.filter(c=>c.isMurder).every(c=> caseState[c.id]==="correct"||caseState[c.id]==="gaveUp"); proceed.style.display = done?"block":"none"; if(done){ layoutBoard(); cameraTo(camForCard(el, proceed), reduceMotion?0:300); } revealNext(); }
   const ctx = { caseState, checkAll, taskIdx:i };
   const folders = task.cases.map(c=>{ const f=document.createElement("button"); f.className="serial-folder pending locked"; f.textContent=c.label; f.dataset.id=c.id; f.addEventListener("click", ()=> openCase(c, f, ctx)); grid.appendChild(f); return f; });
   revealNext();
@@ -738,12 +738,31 @@ function camForPoint(wx,wy,s){ const {vw,vh}=vpSize(); return {x:vw/2-wx*s, y:vh
 // narrow phones when a long case name wraps (see .hud__name in style.css), and the
 // camera math below must reserve exactly that much space or cards drift under it.
 function hudReserve(){ const h=$("#hud"); return h ? Math.ceil(h.getBoundingClientRect().height)+10 : 84; }
-function scaleForCard(card){ const {vw,vh}=vpSize(); const reserve=hudReserve(); return clamp(Math.min(vw*0.92/card.offsetWidth, (vh-reserve-44)/card.offsetHeight), 0.5, 1.7); }
-function camForCard(card){ const {vw,vh}=vpSize(); const s=scaleForCard(card); const reserve=hudReserve(); const cx=card.offsetLeft+card.offsetWidth/2, cy=card.offsetTop+card.offsetHeight/2; return { x:vw/2-cx*s, y:(reserve+(vh-reserve)/2)-cy*s, s }; }
+// A card that fits the screen at normal size or larger is shown whole. A taller one is
+// never shrunk below normal size: it fills the width and the player drags down.
+function scaleForCard(card){
+  const {vw,vh}=vpSize(); const fitW=vw*0.92/card.offsetWidth, fit=Math.min(fitW, (vh-hudReserve()-44)/card.offsetHeight);
+  return clamp(fit>=Math.min(1,fitW) ? fit : Math.min(fitW, vw<600 ? 1.12 : 1), 0.5, 1.7);
+}
+function offsetWithin(el, card){ let y=0; for(let n=el; n && n!==card; n=n.offsetParent) y+=n.offsetTop; return y; }
+// focusEl (optional): on a card taller than the screen, scroll just far enough to show it.
+function camForCard(card, focusEl){
+  const {vw,vh}=vpSize(); const s=scaleForCard(card); const reserve=hudReserve();
+  const cx=card.offsetLeft+card.offsetWidth/2, x=vw/2-cx*s, h=card.offsetHeight;
+  if(h*s <= vh-reserve-36) return { x, y:(reserve+(vh-reserve)/2)-(card.offsetTop+h/2)*s, s };
+  const yTop=reserve+30*s-card.offsetTop*s, yBottom=vh-24-(card.offsetTop+h)*s;
+  let y=yTop;
+  if(focusEl && card.contains(focusEl) && focusEl.offsetParent){
+    const top=card.offsetTop+offsetWithin(focusEl, card), bottom=top+focusEl.offsetHeight;
+    y=Math.max(Math.min(yTop, vh-24-bottom*s), reserve+8-top*s);
+    y=clamp(y, Math.min(yBottom,yTop), yTop);
+  }
+  return { x, y, s };
+}
 function camForOverview(){ const {vw,vh}=vpSize(); const {ww,wh}=worldSize(); const s=Math.min(vw/ww, vh/wh)*0.86; return camForPoint(ww/2, wh/2, s); }
 function stopCam(){ if(camRAF){ cancelAnimationFrame(camRAF); camRAF=null; } }
 function cameraTo(t, dur, cb){
-  stopCam();
+  stopCam(); showHome(false);
   if(reduceMotion || dur<=0){ setCam(t); applyCam(); cb&&cb(); return; }
   const s0={...cam}, t0=performance.now();
   function frame(now){ const k=Math.min(1,(now-t0)/dur), e=easeIO(k); cam.x=s0.x+(t.x-s0.x)*e; cam.y=s0.y+(t.y-s0.y)*e; cam.s=s0.s+(t.s-s0.s)*e; applyCam(); if(k<1) camRAF=requestAnimationFrame(frame); else { camRAF=null; cb&&cb(); } }
@@ -759,6 +778,90 @@ function advanceCamera(idx){
   });
 }
 function focusActive(){ if(!finePointer) return; const inp=$(`.evid[data-idx="${activeIdx()}"] .answer-input`); if(inp && !inp.disabled) inp.focus({preventScroll:true}); }
+
+/* ---- free look: drag to pan, pinch (or ctrl+wheel) to zoom, one button back ---- */
+function activeCard(){ const i=activeIdx(); return $(`.evid[data-idx="${i===0?'brief':i}"]`); }
+function showHome(on){
+  const b=$("#btn-board-home"); if(!b) return;
+  if(on) b.textContent="↩ "+L("Tilbake til oppgaven","Back to the clue","Tilbake til oppgåva");
+  b.hidden=!on;
+}
+// "Away" = zoomed, moved sideways, or the active card mostly out of view. Plain
+// scrolling up and down a tall card does not count.
+function updateHome(){
+  const c=activeCard(); if(!c) return showHome(false);
+  const {vw,vh}=vpSize(), home=camForCard(c), reserve=hudReserve();
+  const top=cam.y+c.offsetTop*cam.s, bottom=top+c.offsetHeight*cam.s;
+  const seen=Math.min(bottom,vh)-Math.max(top,reserve), most=Math.min(c.offsetHeight*cam.s, vh-reserve);
+  showHome(Math.abs(cam.s/home.s-1)>0.12 || Math.abs(cam.x-home.x)>vw*0.25 || seen<most*0.55);
+}
+// keep the middle of the screen on the board, so it can never be dragged out of sight
+function clampCam(){
+  const {vw,vh}=vpSize(), {ww,wh}=worldSize();
+  cam.x=clamp(cam.x, vw/2-ww*cam.s, vw/2); cam.y=clamp(cam.y, vh/2-wh*cam.s, vh/2);
+}
+function panBy(dx,dy){ cam.x+=dx; cam.y+=dy; clampCam(); applyCam(); updateHome(); }
+function zoomAt(px,py,factor){
+  const s=clamp(cam.s*factor, Math.min(camForOverview().s,0.5), 3), k=s/cam.s;
+  cam.x=px-(px-cam.x)*k; cam.y=py-(py-cam.y)*k; cam.s=s; clampCam(); applyCam(); updateHome();
+}
+(function wireGestures(){
+  const vp=$("#viewport"), world=$("#world"), pts=new Map();
+  let dragging=false, swallowClick=false;
+  const local = p => { const r=vp.getBoundingClientRect(); return {x:p.x-r.left, y:p.y-r.top}; };
+  const pair = () => { const [a,b]=[...pts.values()]; return { d:Math.hypot(a.x-b.x,a.y-b.y), x:(a.x+b.x)/2, y:(a.y+b.y)/2 }; };
+  function startDrag(){
+    dragging=true; stopCam(); vp.classList.add("is-dragging"); world.style.willChange="transform";
+    const sel=window.getSelection && getSelection(); if(sel) sel.removeAllRanges();
+    kbInput=null;   // the player is looking around: closing the keyboard must not snap the view back
+    pts.forEach((p,id)=>{ try{ vp.setPointerCapture(id); }catch(e){} });
+  }
+  function end(e){
+    if(!pts.delete(e.pointerId)) return;
+    if(pts.size || !dragging) return;
+    dragging=false; vp.classList.remove("is-dragging");
+    world.style.willChange="auto";   // lets the browser redraw text sharply at the new zoom level
+    swallowClick=true; setTimeout(()=>{ swallowClick=false; },60);
+  }
+  vp.addEventListener("pointerdown", e=>{
+    if(state.flying || (e.pointerType==="mouse" && e.button!==0)) return;
+    const field=e.target.closest("input,textarea");
+    if(field && (e.pointerType==="mouse" || field===document.activeElement)) return;   // leave text editing alone
+    pts.set(e.pointerId, {x:e.clientX, y:e.clientY, x0:e.clientX, y0:e.clientY});
+  });
+  vp.addEventListener("pointermove", e=>{
+    const p=pts.get(e.pointerId); if(!p) return;
+    if(state.flying){ pts.clear(); dragging=false; vp.classList.remove("is-dragging"); return; }
+    if(e.pointerType==="mouse" && !(e.buttons&1)) return end(e);
+    const before = pts.size>1 ? pair() : null, px=p.x, py=p.y;
+    p.x=e.clientX; p.y=e.clientY;
+    if(!dragging){
+      if(Math.hypot(p.x-p.x0, p.y-p.y0)<8) return;
+      startDrag();
+    }
+    if(before){
+      const after=pair(), m=local(after);
+      panBy(after.x-before.x, after.y-before.y);
+      if(before.d>0) zoomAt(m.x, m.y, after.d/before.d);
+    } else panBy(p.x-px, p.y-py);
+  });
+  vp.addEventListener("pointerup", end);
+  vp.addEventListener("pointercancel", end);
+  vp.addEventListener("click", e=>{ if(swallowClick){ e.stopPropagation(); e.preventDefault(); } }, true);
+  vp.addEventListener("dragstart", e=> e.preventDefault());
+  vp.addEventListener("wheel", e=>{
+    e.preventDefault(); if(state.flying) return;
+    stopCam();
+    const unit = e.deltaMode===1 ? 16 : 1;
+    if(e.ctrlKey || e.metaKey){ const m=local({x:e.clientX, y:e.clientY}); zoomAt(m.x, m.y, Math.exp(-e.deltaY*unit*0.01)); }
+    else panBy(-e.deltaX*unit, -e.deltaY*unit);
+  }, {passive:false});
+  $("#btn-board-home").addEventListener("click", ()=>{
+    if(state.flying) return;
+    world.style.willChange="auto";
+    const c=activeCard(); if(c) cameraTo(camForCard(c), reduceMotion?0:420);
+  });
+})();
 
 /* ---- red string ---- */
 function pinAnchor(card){ return { x: card.offsetLeft + card.offsetWidth/2, y: card.offsetTop - 2 }; }
@@ -850,7 +953,7 @@ $("#board-timer").addEventListener("click", ()=>{
 
 let resizeRAF;
 addEventListener("resize", ()=>{ cancelAnimationFrame(resizeRAF); resizeRAF=requestAnimationFrame(()=>{
-  if(state.mystery && $("#screen-board").classList.contains("is-active")){ layoutBoard(); const c=$(`.evid[data-idx="${activeIdx()===0?'brief':activeIdx()}"]`); if(c) cameraTo(camForCard(c),0); }
+  if(state.mystery && $("#screen-board").classList.contains("is-active")){ layoutBoard(); const c=activeCard(); if(c){ cameraTo(camForCard(c, kbInput ? $(".answer-area", c) : null),0); if(kbInput) liftForKeyboard(); } }
 }); });
 
 /* keep the answer field above the mobile keyboard */
