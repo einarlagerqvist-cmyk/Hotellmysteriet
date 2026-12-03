@@ -1865,10 +1865,10 @@ const CONFIG = {
                     explanation: "Glasskårene ligger utenfor vinduet. Et innbrudd utenfra ville knust glasset innover, så scenen er iscenesatt. Da kan heller ikke lommeuret som viser 21:32 stoles på."
                 },
                 {
-                    question: "Åpne konvolutt 2.\n\nI notesboken skriver konsulen at «Selskapet» skal slippes ut lørdag kveld, og at seks kasser kommer med båten.\n\nHvem eller hva er «Selskapet»?",
+                    question: "Åpne konvolutt 2.\n\nI notisboken skriver konsulen at «Selskapet» skal slippes ut lørdag kveld, og at seks kasser kommer med båten.\n\nHvem eller hva er «Selskapet»?",
                     answer: ["rotter", "rotte", "rottene", "skadedyr"],
                     answerContains: ["rotte", "rotta", "skadedyr", "gnager"],
-                    hint: "Se hva avisen skriver om Fjordheim, og sammenlign med hva konsulen skriver om hotellene i notesboken.",
+                    hint: "Se hva avisen skriver om Fjordheim, og sammenlign med hva konsulen skriver om hotellene i notisboken.",
                     explanation: "«Selskapet» er rotter. Heggelund slapp rotter løs på hoteller for å ødelegge ryktet og presse prisen, og kjøpte dem billig etter konkursen. Nordlys (1894) og Fjordheim (1896) endte begge hos ham. På Sandven skulle seks kasser komme lørdag 28. august, samme dag som fristen han hadde gitt Nils. Han hadde lovet 55 000 i juli og la frem 22 000, under hotellets gjeld på ca. 40 000."
                 },
                 {
@@ -1901,7 +1901,7 @@ const CONFIG = {
                         answer: ["Fjordheim", "Hotel Fjordheim", "jobben", "jobben hans", "stillingen", "stillingen hans",
                                  "arbeidet", "levebrødet", "hotellet", "rottene", "rotter"],
                         answerContains: ["fjordheim", "jobb", "stilling", "oppsagt", "arbeid", "levebrød", "rotte", "underbestyrer"],
-                        hint: "Les søknaden igjen, og sammenlign med avisen fra september 1896 og notesboken.",
+                        hint: "Les søknaden igjen, og sammenlign med avisen fra september 1896 og notisboken.",
                         explanation: "Berge var underbestyrer på Hotel Fjordheim. Heggelund slapp rotter løs der («Fjordheim 96: fungerte bedre»), kjøpte hotellet på tvangsauksjon, og personalet ble oppsagt med øyeblikkelig virkning. Berge mistet stillingen, og er i dag enkemann."
                     }
                 }
