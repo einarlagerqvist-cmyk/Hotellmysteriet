@@ -109,6 +109,9 @@ button{ font-family:inherit; cursor:pointer; border:none; background:none; color
 @media (max-height:500px){ .evid .evid__photo{ height:56px; } }
 .board__home{ position:absolute; left:50%; bottom:calc(14px + env(safe-area-inset-bottom)); z-index:var(--z-hud); transform:translateX(-50%); white-space:nowrap; font-size:.8rem; letter-spacing:.08em; text-transform:uppercase; color:var(--paper); background:var(--ink); padding:13px 20px; border-radius:999px; box-shadow:0 8px 20px rgba(20,12,3,.45); }
 .board__home[hidden]{ display:none; }
+.evid__prev{ position:absolute; top:-16px; left:4px; z-index:9; white-space:nowrap; font-size:.58rem; font-weight:600; letter-spacing:.12em; text-transform:uppercase; color:var(--paper); background:var(--ink); padding:9px 11px; border-radius:999px; box-shadow:0 4px 9px rgba(30,16,4,.35); }
+.evid__prev::after{ content:""; position:absolute; inset:-8px -6px; }
+.evid.is-locked .evid__prev{ display:none; }
 
 .strings{ position:absolute; top:0; left:0; z-index:var(--z-strings); pointer-events:none; overflow:visible; }
 .strings path{ fill:none; stroke:var(--string); stroke-width:4.4; stroke-linecap:round; filter:drop-shadow(0 1.5px 1.5px rgba(0,0,0,.42)); }
@@ -133,7 +136,6 @@ button{ font-family:inherit; cursor:pointer; border:none; background:none; color
     url("tex/evidence-photo.jpg");
   background-size:cover,cover,cover; background-position:center 28%;
   display:flex; align-items:flex-end; padding:8px 10px; font-family:'Special Elite',monospace; font-size:.52rem; letter-spacing:.16em; text-transform:uppercase; color:rgba(235,228,212,.82); box-shadow:inset 0 0 30px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.06); }
-.evid__photo::after{ content:"1254 6007"; position:absolute; bottom:7px; right:9px; font-family:'Special Elite',monospace; font-size:.5rem; letter-spacing:.1em; color:rgba(222,212,192,.4); }
 .evid--photo .paper{ position:relative; padding:15px 15px 0; border-radius:2px;
   background-image:linear-gradient(176deg, rgba(248,244,233,.52), rgba(237,230,214,.58)), url("tex/paper-aged.jpg");
   background-size:cover,cover; background-position:center;

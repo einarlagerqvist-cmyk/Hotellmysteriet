@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600&family=Special+Elite&family=Caveat:wght@600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20261203a">
+<link rel="stylesheet" href="style.css?v=20261205a">
 </head>
 <body>
 <div class="app">
@@ -151,7 +151,7 @@
 </div>
 
 <!-- Real data + logic (CONFIG, UI_TEXT, Storage, scoring) — verbatim copy of script.js, init() neutralised -->
-<script src="script.js?v=20261203b"></script>
+<script src="script.js?v=20261205a"></script>
 
 <!-- Evidence Board view layer (reuses the globals above; declares nothing that collides) -->
 <script>
@@ -179,7 +179,6 @@ const fmtT = ms => formatTime(ms);                       // HH:MM:SS — keeps o
 const CARD_STYLES = ["doc","note","photo"];
 const DECOR_TYPES = ["sticky","question","suspect","photo","sticky","map","question","news","suspect","poster","sticky","print"];
 // Pyntelappene har bevisst ingen tekst: spillere leste «Sjekk kjelleren» o.l. som ekte spor.
-const SUSNAMES = EN ? ["Suspect?","Witness","Guest 4","Unknown","Staff"] : ["Mistenkt?","Vitne","Gjest nr. 4","Ukjent","Personalet"];
 const FACE_SVG = `<div class="sus__face" aria-hidden="true"></div>`;
 const STAMP_SOLVED = L("Løst","Solved"), STAMP_REVEALED = L("Avslørt","Revealed");
 
@@ -296,11 +295,11 @@ function buildBoard(){
     switch(type){
       case "sticky":   body = `<div class="sticky__scribble" aria-hidden="true"></div>`; break;
       case "question": body = `<div class="q__word" aria-hidden="true"><span>?</span></div>`; break;
-      case "suspect":  body = `${FACE_SVG}<div class="sus__label">${SUSNAMES[i%SUSNAMES.length]}</div>`; break;
-      case "map":      body = `<div class="decor__lines"></div><span class="decor__tag">${L("Kart","Map")}</span>`; break;
+      case "suspect":  body = `${FACE_SVG}`; break;
+      case "map":      body = `<div class="decor__lines"></div>`; break;
       case "photo":    body = `<div class="decor__img"></div>`; break;
       case "news":     body = `<div class="decor__col"></div>`; break;
-      case "poster":   body = `<div class="decor__face"></div><div class="decor__bars"></div><div class="decor__word">${L("Etterlyst","Wanted")}</div>`; break;
+      case "poster":   body = `<div class="decor__face"></div><div class="decor__bars"></div>`; break;
       default:         body = `<div class="decor__fp"></div>`;
     }
     d.innerHTML = tack + body;
@@ -349,11 +348,13 @@ function makeTaskCard(task, i){
   } else {
     inner = `<div class="dochead"><b>${L("BEVIS","CLUE")} ${String(cardNo).padStart(2,"0")}</b><span>${esc(caption).toUpperCase()}</span></div>${q}${imgs}${audio}${lock}${interactive}`;
   }
-  el.innerHTML = `${pinHTML()}<span class="evid__tab">${L("Åpen sak","Open case","Open sak")}</span>
+  const prevLabel = i===0 ? L("Brifing","Briefing") : L("Forrige bevis","Previous clue","Førre bevis");
+  el.innerHTML = `${pinHTML()}<button type="button" class="evid__prev">◂ ${prevLabel}</button><span class="evid__tab">${L("Åpen sak","Open case","Open sak")}</span>
     <div class="evid__body paper">
       <div class="sealed"><div class="sealed__bag">🗋</div><div class="sealed__stamp">${L("Forseglet","Sealed","Forsegla")}</div><div class="sealed__no">${label} · ${L("ikke åpnet","not opened","ikkje opna")}</div></div>
       <div class="reveal">${inner}</div>
     </div>`;
+  $(".evid__prev", el).addEventListener("click", ()=> lookBack(idx-1));
   if(task.audio) wireAudio(el, task);
   if(task.codeLock) wireLock(el, task, i);
   if(task.type==="serial-murder") wireSerial(el, task, i);
@@ -677,6 +678,7 @@ function wireAudio(el, task){
 /* ---- states / progress ---- */
 function applyStates(){
   const ai = activeIdx();
+  const startBtn=$("#btn-brief-start"); if(startBtn) startBtn.style.visibility = state.started ? "hidden" : "";   // død knapp når man blar tilbake
   $$(".evid", $("#world")).forEach(card=>{
     if(card.classList.contains("is-solved")) return;
     const idx = card.dataset.idx==="brief" ? 0 : +card.dataset.idx;
@@ -862,6 +864,13 @@ function zoomAt(px,py,factor){
     const c=activeCard(); if(c) cameraTo(camForCard(c), reduceMotion?0:420);
   });
 })();
+
+// «Forrige bevis»: flytter bare kameraet, oppgaven man står på endres ikke.
+function lookBack(idx){
+  const card=$(`.evid[data-idx="${idx===0?'brief':idx}"]`); if(!card || state.flying) return;
+  $("#world").style.willChange="auto";
+  cameraTo(camForCard(card), reduceMotion?0:420, ()=> showHome(card!==activeCard()));
+}
 
 /* ---- red string ---- */
 function pinAnchor(card){ return { x: card.offsetLeft + card.offsetWidth/2, y: card.offsetTop - 2 }; }
