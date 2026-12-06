@@ -1854,6 +1854,8 @@ const CONFIG = {
         {
             id: "sandven",
             name: "Mysteriet på Hotel Sandven",
+            // Bilder fra selve saken på tavlen i stedet for tilfeldige stockbilder. Alle seks mistenkte vises likt, uten navn.
+            boardArt: { portraits: ["nils","synneva","marit","whitcombe","bredesen","berge"].map(n => "img/sandven/" + n + ".jpg"), photos: ["img/sandven/hotellet.jpg"], cardPhoto: "img/sandven/hotellet.jpg" },
             intro: "Året er 1897. Sent i august ble konsul Bertel Heggelund funnet død i Sjøhuset, den gamle landhandelen ved bryggen i Norheimsund. Lensmannen har konkludert med innbrudd: et knust vindu og et knust lommeur peker mot en ukjent gjerningsmann utenfra.\n\nMen hotelldirektør Nils Sandven er ikke overbevist. I bygda hviskes det allerede at det var han som gjorde det, og han kranglet tross alt høylytt med konsulen samme kveld.\n\nDere er tilkalt for å se forbi det åpenbare. Klokken tikker.",
             tasks: [
                 {

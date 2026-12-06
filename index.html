@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600&family=Special+Elite&family=Caveat:wght@600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20261205b">
+<link rel="stylesheet" href="style.css?v=20261206a">
 </head>
 <body>
 <div class="app">
@@ -151,7 +151,7 @@
 </div>
 
 <!-- Real data + logic (CONFIG, UI_TEXT, Storage, scoring) — verbatim copy of script.js, init() neutralised -->
-<script src="script.js?v=20261205a"></script>
+<script src="script.js?v=20261206a"></script>
 
 <!-- Evidence Board view layer (reuses the globals above; declares nothing that collides) -->
 <script>
@@ -284,9 +284,11 @@ function buildBoard(){
   $$(".evid,.decor", world).forEach(n=>n.remove());
   world.appendChild(makeBriefCard());
   state.mystery.tasks.forEach((t,i)=> world.appendChild(makeTaskCard(t,i)));
-  const D = clamp(Math.round(state.mystery.tasks.length*1.1), 6, 12);
+  const art = state.mystery.boardArt;   // valgfritt: egne bilder fra saken
+  const artItems = art ? [...(art.portraits||[]).map(src=>({type:"suspect",src})), ...(art.photos||[]).map(src=>({type:"photo",src}))] : null;
+  const D = artItems ? artItems.length : clamp(Math.round(state.mystery.tasks.length*1.1), 6, 12);
   for(let i=0;i<D;i++){
-    const type = DECOR_TYPES[i % DECOR_TYPES.length];
+    const type = artItems ? artItems[i].type : DECOR_TYPES[i % DECOR_TYPES.length];
     const d = document.createElement("div");
     d.className = "decor decor--"+type + (type==="sticky" ? " "+["s-y","s-p","s-b","s-g"][i%4] : "");
     d.style.setProperty("--r", (((i*97)%17)-8)+"deg");
@@ -295,9 +297,9 @@ function buildBoard(){
     switch(type){
       case "sticky":   body = `<div class="sticky__scribble" aria-hidden="true"></div>`; break;
       case "question": body = `<div class="q__word" aria-hidden="true"><span>?</span></div>`; break;
-      case "suspect":  body = `${FACE_SVG}`; break;
+      case "suspect":  body = artItems ? `<div class="sus__face" style="background-image:url('${artItems[i].src}');background-position:center 18%;height:130px" aria-hidden="true"></div>` : `${FACE_SVG}`; break;
       case "map":      body = `<div class="decor__lines"></div>`; break;
-      case "photo":    body = `<div class="decor__img"></div>`; break;
+      case "photo":    body = artItems ? `<div class="decor__img" style="background-image:url('${artItems[i].src}')"></div>` : `<div class="decor__img"></div>`; break;
       case "news":     body = `<div class="decor__col"></div>`; break;
       case "poster":   body = `<div class="decor__face"></div><div class="decor__bars"></div>`; break;
       default:         body = `<div class="decor__fp"></div>`;
@@ -342,7 +344,7 @@ function makeTaskCard(task, i){
   const lock = task.codeLock ? lockHTML(task.codeLock) : "";
   let inner;
   if(style==="photo"){
-    inner = `<div class="evid__pad"><div class="evid__photo">${L("Bevisfoto","Evidence photo")} · ${cardNo}</div><div class="evid__label">${label}</div>${q}${imgs}${audio}${lock}${interactive}</div><div class="evid__caption">${esc(caption)}</div>`;
+    inner = `<div class="evid__pad"><div class="evid__photo"${state.mystery.boardArt && state.mystery.boardArt.cardPhoto ? ` style="background-image:linear-gradient(0deg,rgba(0,0,0,.55),transparent 35%),url('${state.mystery.boardArt.cardPhoto}');filter:sepia(.35)"` : ""}>${L("Bevisfoto","Evidence photo")} · ${cardNo}</div><div class="evid__label">${label}</div>${q}${imgs}${audio}${lock}${interactive}</div><div class="evid__caption">${esc(caption)}</div>`;
   } else if(style==="note"){
     inner = `<div class="evid__label">${label}</div>${q}${imgs}${audio}${lock}${interactive}`;
   } else {
