@@ -1859,12 +1859,12 @@ const CONFIG = {
             intro: "Året er 1897. Sent i august ble konsul Bertel Heggelund funnet død i Sjøhuset, den gamle landhandelen ved bryggen i Norheimsund. Lensmannen har konkludert med innbrudd: et knust vindu og et knust lommeur peker mot en ukjent gjerningsmann utenfra.\n\nMen hotelldirektør Nils Sandven er ikke overbevist. I bygda hviskes det allerede at det var han som gjorde det, og han kranglet tross alt høylytt med konsulen samme kveld.\n\nDere er tilkalt for å se forbi det åpenbare. Klokken tikker.",
             tasks: [
                 {
-                    question: "Åpne konvolutt 1.\n\nLensmannen har konkludert med innbrudd, og mener drapet skjedde klokken 21:32. Men noe stemmer ikke med den teorien. Hva?",
+                    question: "Åpne konvolutt 1.\n\nLensmannen har konkludert med at konsulen ble drept av en innbruddstyv. Men noe stemmer ikke med den teorien. Hva?",
                     answer: ["vinduet", "glasskårene", "glasset utenfor"],
                     answerContains: ["vindu", "glass"],
                     rejectContains: ["ikkevindu", "ikkeglass"],
                     hint: "Se på fotografiet av det knuste vinduet og beslagsrapporten. Hvor havnet glasset, og hva betyr det for et innbrudd?",
-                    explanation: "Glasskårene ligger utenfor vinduet. Et innbrudd utenfra ville knust glasset innover, så scenen er iscenesatt. Da kan heller ikke lommeuret som viser 21:32 stoles på."
+                    explanation: "Glasskårene ligger utenfor vinduet. Et innbrudd utenfra ville knust glasset innover, så scenen er iscenesatt. Da kan heller ikke det knuste lommeuret stoles på."
                 },
                 {
                     question: "Åpne konvolutt 2.\n\nI notisboken skriver konsulen at «Selskapet» skal slippes ut lørdag kveld, og at seks kasser kommer med båten.\n\nHvem eller hva er «Selskapet»?",
@@ -1881,14 +1881,22 @@ const CONFIG = {
                     explanation: "Lappen er signert N. S. og lokker Heggelund alene til Sjøhuset med løfte om å signere kontrakten. Den later til å komme fra Nils Sandven."
                 },
                 {
-                    question: "Behold fortsatt konvolutt 2.\n\nLommeuret viser 21:32, men dere vet allerede at åstedet er iscenesatt. Etter hvilket klokkeslett må Heggelund ha blitt drept?",
-                    answer: ["ti", "10", "22", "klokken ti", "klokka ti", "kl. ti", "kl ti", "etter ti", "etter klokken ti",
-                             "22:00", "22.00", "2200", "kl. 22", "kl 22", "klokken 22", "etter 22", "10:00", "10.00"],
-                    answerContains: ["klokkenti", "klokkati", "kl.ti", "klti", "etterti", "22:00", "22.00", "2200",
-                                     "kl.22", "kl22", "klokken22", "klokka22", "etter22", "10:00", "10.00", "lykten", "lykta"],
-                    rejectContains: ["ikketi", "ikke22", "halv", "22:3", "22.3", "2230", "10:3", "10.3", "21:3", "21.3"],
-                    hint: "Se på lyset da konsulen sist ble sett i live.",
-                    explanation: "Marit tente lykten på bryggen klokken ti, og Whitcombe så konsulen stå i døren til Sjøhuset under lykten. Han levde altså etter klokken ti, lenge etter 21:32. Uret ble stilt tilbake for å gi innbruddet et falskt tidspunkt."
+                    question: "Behold fortsatt konvolutt 2.\n\nLommeuret fra åstedet ble sendt tilbake til hotellet sammen med konsulens eiendeler, men siden saken ble lukket, har det forsvunnet.\n\nFinn uret. Hvilket klokkeslett viser det?",
+                    answer: ["21:32", "21.32", "2132", "9:32", "9.32", "932", "kl. 21:32", "klokken 21:32"],
+                    answerContains: ["21:32", "21.32", "2132", "9:32", "9.32", "tominutterover", "toover"],
+                    rejectContains: ["ikke"],
+                    hint: "Uret er gjemt et sted på hotellet. Se etter et gammelt skap med skuffer.",
+                    explanation: "Uret står stille på 21:32, med knust glass. Det var dette tidspunktet lensmannen bygde innbruddsteorien på. Men dere vet allerede at åstedet er iscenesatt.",
+                    followUp: {
+                        question: "Uret viser 21:32, men dere vet at åstedet er iscenesatt. Etter hvilket klokkeslett må Heggelund ha blitt drept?",
+                        answer: ["ti", "10", "22", "klokken ti", "klokka ti", "kl. ti", "kl ti", "etter ti", "etter klokken ti",
+                                 "22:00", "22.00", "2200", "kl. 22", "kl 22", "klokken 22", "etter 22", "10:00", "10.00"],
+                        answerContains: ["klokkenti", "klokkati", "kl.ti", "klti", "etterti", "22:00", "22.00", "2200",
+                                         "kl.22", "kl22", "klokken22", "klokka22", "etter22", "10:00", "10.00", "lykten", "lykta"],
+                        rejectContains: ["ikketi", "ikke22", "halv", "22:3", "22.3", "2230", "10:3", "10.3", "21:3", "21.3"],
+                        hint: "Se på lyset da konsulen sist ble sett i live.",
+                        explanation: "Marit tente lykten på bryggen klokken ti, og Whitcombe så konsulen stå i døren til Sjøhuset under lykten. Han levde altså etter klokken ti, lenge etter 21:32. Uret ble stilt tilbake for å gi innbruddet et falskt tidspunkt."
+                    }
                 },
                 {
                     question: "Åpne konvolutt 3.\n\nLappen er signert N. S., men noen andre enn Nils kan ha skrevet den. Hvem drepte Heggelund?",
