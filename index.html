@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600&family=Special+Elite&family=Caveat:wght@600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20261212d">
+<link rel="stylesheet" href="style.css?v=20261213a">
 </head>
 <body>
 <div class="app">
@@ -32,6 +32,7 @@
   <!-- ENTRY (team name) -->
   <section id="screen-entry" class="screen">
     <div class="archive"><div class="entry__inner">
+      <div class="entry__photo" id="entry-photo" hidden></div>
       <div class="entry__kicker" id="entry-kicker">Ny etterforskning</div>
       <h1 class="entry__title" id="entry-title"></h1>
       <div class="entry__rule"></div>
@@ -61,6 +62,7 @@
     <div class="overlay" id="overlay"><div class="verdict">
       <span class="pin"></span>
       <span class="verdict__stamp" id="verdict-stamp">Oppklart</span>
+      <div class="verdict__photo" id="verdict-photo" hidden></div>
       <div class="verdict__kicker" id="verdict-kicker">Sakens konklusjon</div>
       <h2 class="verdict__title" id="verdict-title">Saken er løst</h2>
       <div class="result-hero">
@@ -153,7 +155,7 @@
 </div>
 
 <!-- Real data + logic (CONFIG, UI_TEXT, Storage, scoring) — verbatim copy of script.js, init() neutralised -->
-<script src="script.js?v=20261212d"></script>
+<script src="script.js?v=20261213a"></script>
 
 <!-- Evidence Board view layer (reuses the globals above; declares nothing that collides) -->
 <script>
@@ -201,6 +203,13 @@ function raw(id){ return CONFIG.mysteries.find(m=>m.id===id); }
 const ACCENTS = { hafslund:"#9d2a20", ramme:"#3a6ea5", dalen:"#5a7d4f", fossheim:"#8a6d3b", hurdalsjoen:"#4f6d7a", oslo:"#6a4a8a", are:"#7a1c1c", leangkollen:"#4a6d4a" };
 // Toppfeltet har plass til én linje: «Mysteriet på Grand Hotel Åndalsnes» blir «Grand Hotel Åndalsnes»
 function hudName(n){ const short = String(n||"").replace(/^(Mysteriet (på|i) |Mysteriet |The )/i, ""); return short || n; }
+// Hotellets egen farge og (der det finnes) bilde på lagnavn-skjermen og resultatet
+function applyIdentity(id, res, host, photo){
+  host.style.setProperty("--accent", ACCENTS[id] || "#6b4c2e");
+  const src = res && res.boardArt && res.boardArt.cardPhoto;
+  photo.hidden = !src; photo.style.backgroundImage = src ? `url("${src}")` : "";
+  photo.setAttribute("role","img"); photo.setAttribute("aria-label", res ? res.name : "");
+}
 // Bedriftsmysteriene (laget for én bedrift) samles i egen gruppe under hotellene
 const CORPORATE_IDS = ["glassburet","sicra","aon"];
 function renderArchive(){
@@ -239,6 +248,7 @@ async function goEntry(id){
   state.mysteryId = id; state.mystery = res;
   setLangFor(id); applyChrome();
   $("#entry-title").textContent = res.name;
+  applyIdentity(id, res, $("#screen-entry"), $("#entry-photo"));
   $("#team-input").value = state.teamName || "";
   $("#size-wrap").style.display = TEAM_SIZE_IDS.includes(id) ? "" : "none";
   $("#size-input").value = state.players || "";
@@ -1022,6 +1032,7 @@ async function showResult(rec){
                    `${rec.teamName} løyste «${state.mystery.name}» på ${fmtT(rec.totalTime)} (${$("#final-rank").textContent}).`);
     navigator.share({ title: state.mystery.name, text }).catch(()=>{});
   };
+  applyIdentity(rec.mysteryId, state.mystery, $(".verdict"), $("#verdict-photo"));
   const ov = $("#overlay"); ov.classList.add("is-open"); ov.scrollTop = 0;
   // lang løsningstekst kortes ned bak «Les hele løsningen», så resultatet ikke drukner
   const sol = $("#solution"), more = $("#sol-more");
