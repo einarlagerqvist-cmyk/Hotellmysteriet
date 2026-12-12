@@ -1953,9 +1953,10 @@ const Storage = {
     _local: {
         getEntries(mysteryId) {
             const all = JSON.parse(localStorage.getItem("hotellmysteriet_times") || "{}");
-            if (mysteryId) return (all[mysteryId] || []);
+            // mysteryId og _key (indeks) på hver rad, som i Firebase-grenen: dashbordet teller per mysterium og admin sletter på _key
+            if (mysteryId) return (all[mysteryId] || []).map((e, i) => ({ ...e, mysteryId, _key: i }));
             let entries = [];
-            for (const [mid, arr] of Object.entries(all)) entries = entries.concat(arr.map(e => ({ ...e, mysteryId: mid })));
+            for (const [mid, arr] of Object.entries(all)) entries = entries.concat(arr.map((e, i) => ({ ...e, mysteryId: mid, _key: i })));
             return entries;
         },
         saveEntry(mysteryId, entry) {
@@ -1975,7 +1976,7 @@ const Storage = {
         },
         getFeedback(mysteryId) {
             const all = JSON.parse(localStorage.getItem("hotellmysteriet_feedback") || "{}");
-            if (mysteryId) return (all[mysteryId] || []);
+            if (mysteryId) return (all[mysteryId] || []).map(e => ({ ...e, mysteryId }));
             let entries = [];
             for (const [mid, arr] of Object.entries(all)) entries = entries.concat(arr.map(e => ({ ...e, mysteryId: mid })));
             return entries;
@@ -1988,7 +1989,7 @@ const Storage = {
         },
         getVisits(mysteryId) {
             const all = JSON.parse(localStorage.getItem("hotellmysteriet_visits") || "{}");
-            if (mysteryId) return (all[mysteryId] || []);
+            if (mysteryId) return (all[mysteryId] || []).map(e => ({ ...e, mysteryId }));
             let entries = [];
             for (const [mid, arr] of Object.entries(all)) entries = entries.concat(arr.map(e => ({ ...e, mysteryId: mid })));
             return entries;
@@ -2099,7 +2100,8 @@ const SessionStore = {
             mysteryId: state.mysteryId, teamName: state.teamName, players: state.players || 0, startTime: state.startTime,
             currentTask: state.currentTask, hintsUsed: state.hintsUsed, gaveUpCount: state.gaveUpCount,
             timerVisible: state.timerVisible, taskStats: state.taskStats, taskStartTime: state.taskStartTime,
-            unlockedLocks: state.unlockedLocks || []
+            unlockedLocks: state.unlockedLocks || [],
+            solved: state.solved || [], followUpPart1: state.followUpPart1 || null
         };
         localStorage.setItem(SESSION_KEY, JSON.stringify(data));
     },

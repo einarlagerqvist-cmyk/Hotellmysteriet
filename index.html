@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600&family=Special+Elite&family=Caveat:wght@600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20261206a">
+<link rel="stylesheet" href="style.css?v=20261212a">
 </head>
 <body>
 <div class="app">
@@ -151,7 +151,7 @@
 </div>
 
 <!-- Real data + logic (CONFIG, UI_TEXT, Storage, scoring) — verbatim copy of script.js, init() neutralised -->
-<script src="script.js?v=20261206a"></script>
+<script src="script.js?v=20261212a"></script>
 
 <!-- Evidence Board view layer (reuses the globals above; declares nothing that collides) -->
 <script>
@@ -182,7 +182,12 @@ const DECOR_TYPES = ["sticky","question","suspect","photo","sticky","map","quest
 const FACE_SVG = `<div class="sus__face" aria-hidden="true"></div>`;
 const STAMP_SOLVED = L("Løst","Solved"), STAMP_REVEALED = L("Avslørt","Revealed");
 
-state.flying = false; state.started = false; state.stopAudio = null;
+state.flying = false; state.started = false;
+state.solved = []; state.followUpPart1 = null;          // per-oppgave svar + påbegynt del 2, lagres i økten
+const RESULT_KEY = "hotellmysteriet_result";           // ferdig resultat, så en omlasting ikke mister tid og plass
+const RESULT_TTL = 6*3600*1000, SESSION_TTL = 8*3600*1000;
+const audioStops = new Set();                           // alle lydkort på tavlen, så alt kan stoppes samtidig
+function stopAllAudio(){ audioStops.forEach(stop=>stop()); }
 
 function show(id){ $$(".screen").forEach(s=>s.classList.toggle("is-active", s.id==="screen-"+id)); }
 function activeIdx(){ return state.started ? state.currentTask+1 : 0; }
@@ -254,9 +259,10 @@ function enterBoard(){
   setLangFor(state.mysteryId); applyChrome();
   state.started = false; state.elapsed = 0; state.currentTask = 0;
   state.hintsUsed = 0; state.gaveUpCount = 0; state.followUpMode = false;
-  state.unlockedLocks = [];
+  state.unlockedLocks = []; state.solved = []; state.followUpPart1 = null;
   state.taskStats = state.mystery.tasks.map(()=>({ hints:0, gaveUp:false, timeSpent:0 }));
   state.timerVisible = true;
+  try { localStorage.removeItem(RESULT_KEY); } catch(e){}
   $("#board-name").textContent = state.mystery.name;
   $("#board-timer").textContent = fmtT(0); $("#board-timer").classList.remove("hidden-time");
   buildBoard();
@@ -281,6 +287,7 @@ function beginInvestigation(){
 
 function buildBoard(){
   const world = $("#world");
+  stopAllAudio(); audioStops.clear();
   $$(".evid,.decor", world).forEach(n=>n.remove());
   world.appendChild(makeBriefCard());
   state.mystery.tasks.forEach((t,i)=> world.appendChild(makeTaskCard(t,i)));
@@ -479,11 +486,11 @@ function wireLock(el, task, i){
     if(!state.unlockedLocks) state.unlockedLocks=[];
     if(!state.unlockedLocks.includes(i)) state.unlockedLocks.push(i);
     openLock(el, false);
-    solveCard(el, task, i, String(toArr(cl.code)[0]), true, task.explanation);
+    solveCard(el, task, i, String(toArr(cl.code)[0]), true, false);
   });
   if(nextBtn) nextBtn.addEventListener("click", ()=>{
     if(activeIdx()!==idx) return;
-    solveCard(el, task, i, String(toArr(cl.code)[0]), false, task.explanation);
+    solveCard(el, task, i, String(toArr(cl.code)[0]), false, false);
   });
 }
 
@@ -514,23 +521,29 @@ function wireCard(el, task, i){
           const kwWords = wordsOf(kw); return kwWords.length>0 && kwWords.every(w=>vWords.includes(w));
         }));
   }
+  function enterFollowUp(ans, animate){
+    followUp = true;
+    const oldHint = $(".hint", el); if(oldHint) oldHint.remove();   // del 1-hintet hører ikke til del 2, og blokkerte «Vis hint» der
+    const done = document.createElement("div"); done.className="step-done";
+    done.innerHTML = `<span class="step-done__check">✓</span><span class="step-done__txt">${esc(ans)}</span>`;
+    qEl.parentNode.insertBefore(done, qEl);   // show that part 1 was answered correctly, above the follow-up question
+    qEl.textContent = task.followUp.question;
+    const noteEl = $(".js-note", el);
+    if(noteEl) noteEl.textContent = task.followUp.answerHint ? `📝 ${task.followUp.answerHint}` : kwNoteText();
+    input.value=""; input.classList.remove("wrong","right"); err.textContent="";
+    if(animate){ layoutBoard(); cameraTo(camForCard(el, $(".answer-area", el)), reduceMotion?0:300); if(finePointer) input.focus({preventScroll:true}); }
+  }
+  el._enterFollowUp = ans => { if(task.followUp && !followUp) enterFollowUp(ans, false); };   // brukes når en økt gjenopptas midt i en todelt oppgave
   function attempt(){
     if(activeIdx()!==idx) return;
     if(!input.value.trim()) return;
     if(matches(input.value)){
       if(task.followUp && !followUp){
-        followUp = true;
         const ans = input.value.trim();
-        const done = document.createElement("div"); done.className="step-done";
-        done.innerHTML = `<span class="step-done__check">✓</span><span class="step-done__txt">${esc(ans)}</span>`;
-        qEl.parentNode.insertBefore(done, qEl);   // show that part 1 was answered correctly, above the follow-up question
-        qEl.textContent = task.followUp.question;
-        const noteEl = $(".js-note", el);
-        if(noteEl) noteEl.textContent = task.followUp.answerHint ? `📝 ${task.followUp.answerHint}` : kwNoteText();
-        input.value=""; input.classList.remove("wrong","right"); err.textContent="";
-        layoutBoard(); cameraTo(camForCard(el, $(".answer-area", el)), reduceMotion?0:300); if(finePointer) input.focus({preventScroll:true});
+        state.followUpPart1 = { i, a: ans }; SessionStore.save();
+        enterFollowUp(ans, true);
       } else {
-        solveCard(el, task, i, input.value, false, (followUp && task.followUp) ? task.followUp.explanation : task.explanation);
+        solveCard(el, task, i, input.value, false, !!(followUp && task.followUp));
       }
     } else {
       input.classList.remove("right"); input.classList.add("wrong");
@@ -556,25 +569,33 @@ function wireCard(el, task, i){
     const activeTask = (followUp && task.followUp) ? task.followUp : task;
     const ansArr = toArr(activeTask.answer);
     const ans = ansArr.find(a=>!/^\d+$/.test(a)) || ansArr[0] || "";
-    solveCard(el, task, i, ans, true, activeTask.explanation);
+    solveCard(el, task, i, ans, true, !!(followUp && task.followUp));
   });
 }
 
-function solveCard(el, task, i, shownAnswer, gaveUp, explanation){
-  if(state.stopAudio){ state.stopAudio(); state.stopAudio=null; }
-  kbInput=null; if(document.activeElement && document.activeElement.blur) document.activeElement.blur();   // dismiss the keyboard cleanly before the camera moves
-  state.taskStats[i].timeSpent = Date.now() - state.taskStartTime;
-  const valEl = el.querySelector(".solved-answer .val"); if(valEl) valEl.textContent = shownAnswer;
+/* Fyller et løst kort: svaret, forklaringen, eventuell belønning og stempel. Brukes både ved løsning og ved gjenopptatt økt. */
+function fillSolved(el, task, rec){
+  const valEl = el.querySelector(".solved-answer .val"); if(valEl) valEl.textContent = rec.a || "";
   const explainEl = el.querySelector(".solved-answer .explain");
-  if(explainEl){ if(gaveUp && explanation){ explainEl.textContent = explanation; explainEl.style.display=""; } else { explainEl.style.display="none"; } }
-  if(task.reward && task.reward.image && el.querySelector(".solved-answer")){
+  if(explainEl) explainEl.textContent = ((rec.f && task.followUp) ? task.followUp.explanation : task.explanation) || "";
+  const box = el.querySelector(".solved-answer");
+  if(task.reward && task.reward.image && box && !box.querySelector(".reward-img")){
     const img = document.createElement("img"); img.className="reward-img"; img.src=task.reward.image; img.alt=task.reward.alt||""; img.loading="lazy";
-    el.querySelector(".solved-answer").appendChild(img);
+    box.appendChild(img);
   }
-  el.classList.toggle("gaveup", gaveUp);
-  el.dataset.stamp = gaveUp ? L("Avslørt","Revealed","Avslørt") : L("Løst","Solved","Løyst");
+  el.classList.toggle("gaveup", !!rec.g);
+  el.dataset.stamp = rec.g ? L("Avslørt","Revealed","Avslørt") : L("Løst","Solved","Løyst");
   if(task.codeLock) openLock(el, true);   // never leave a solved card sitting behind a lock
   el.classList.remove("is-active"); el.classList.add("is-solved");
+}
+
+function solveCard(el, task, i, shownAnswer, gaveUp, usedFollowUp){
+  stopAllAudio();
+  kbInput=null; if(document.activeElement && document.activeElement.blur) document.activeElement.blur();   // dismiss the keyboard cleanly before the camera moves
+  state.taskStats[i].timeSpent = Date.now() - state.taskStartTime;
+  const rec = { a: String(shownAnswer||"").trim(), g: !!gaveUp, f: !!usedFollowUp };
+  state.solved[i] = rec; state.followUpPart1 = null;
+  fillSolved(el, task, rec);
 
   const advanceDelay = gaveUp ? 3400 : 360;   // give-up reveal (+ explanation) needs real reading time before the camera pans away
   const isLast = state.currentTask === state.mystery.tasks.length - 1;
@@ -650,7 +671,7 @@ function wireSerial(el, task, i){
   const progress=document.createElement("div"); progress.className="serial-progress";
   const grid=document.createElement("div"); grid.className="serial-grid";
   const proceed=document.createElement("button"); proceed.className="brief-start serial-proceed"; proceed.style.display="none"; proceed.textContent = L("Gå videre","Continue","Gå vidare")+" ▸";
-  proceed.addEventListener("click", ()=> solveCard(el, task, i, L("Sakene gjennomgått","Cases reviewed","Sakene gjennomgått"), false));
+  proceed.addEventListener("click", ()=> solveCard(el, task, i, L("Sakene gjennomgått","Cases reviewed","Sakene gjennomgått"), false, false));
   let revealed=0;
   function updateProgressLabel(){ progress.textContent = L(`Sak ${Math.min(revealed,folders.length)} av ${folders.length} åpnet`,`Case ${Math.min(revealed,folders.length)} of ${folders.length} opened`,`Sak ${Math.min(revealed,folders.length)} av ${folders.length} opna`); }
   function revealNext(){ if(revealed>=folders.length) return; folders[revealed].classList.remove("locked"); revealed++; updateProgressLabel(); }
@@ -667,9 +688,10 @@ function wireAudio(el, task){
   const baseLabel = task.audio.label || L("Hør brevet","Hear the letter");
   let ambient=null, letter=null, fade=null;
   function stop(){ if(letter){letter.pause();letter=null;} if(fade){clearInterval(fade);fade=null;} if(ambient){ambient.pause();ambient=null;} btn.classList.remove("playing"); lbl.textContent=baseLabel; }
-  state.stopAudio = stop;
+  audioStops.add(stop);
   btn.addEventListener("click", ()=>{
     if(btn.classList.contains("playing")){ stop(); return; }
+    stopAllAudio();   // bare ett lydkort om gangen
     btn.classList.add("playing"); lbl.textContent = task.audio.playingLabel || L("Spiller…","Playing…");
     if(task.audio.ambient){ ambient=new Audio(task.audio.ambient); ambient.loop=true; ambient.volume=.6; ambient.play().catch(()=>ambient=null); }
     letter=new Audio(task.audio.src); letter.volume=1; letter.play().catch(()=>{ letter=null; stop(); });
@@ -903,20 +925,49 @@ async function finishGame(){
   const totalTime = state.elapsed + penalty;
   const entry = { team:state.teamName, ...(state.players ? { players:state.players } : {}), time:state.elapsed, hints:state.hintsUsed, gaveUp:state.gaveUpCount, penalty, totalTime, date:new Date().toISOString().split("T")[0], taskStats:state.taskStats };
   try { await Storage.saveEntry(state.mysteryId, entry); } catch(e){ console.warn("save failed", e); }
-  $("#final-time").textContent = fmtT(totalTime);
+  const rec = { mysteryId:state.mysteryId, teamName:state.teamName, players:state.players||0, elapsed:state.elapsed, hintsUsed:state.hintsUsed, gaveUpCount:state.gaveUpCount, totalTime, solved:state.solved, ts:Date.now(), fbSent:false };
+  try { localStorage.setItem(RESULT_KEY, JSON.stringify(rec)); } catch(e){}
+  await showResult(rec);
+}
+
+async function showResult(rec){
+  $("#final-time").textContent = fmtT(rec.totalTime);
   const parts=[];
-  if(state.hintsUsed>0) parts.push(`${state.hintsUsed} ${L("hint","hints")}`);
-  if(state.gaveUpCount>0) parts.push(`${state.gaveUpCount} ${L("gitt opp","given up")}`);
-  $("#final-detail").textContent = parts.length ? `${fmtT(state.elapsed)} + ${L("straff","penalty")} (${parts.join(" · ")})` : L("Ingen hint brukt","No hints used");
+  if(rec.hintsUsed>0) parts.push(`${rec.hintsUsed} ${L("hint","hints")}`);
+  if(rec.gaveUpCount>0) parts.push(`${rec.gaveUpCount} ${L("gitt opp","given up")}`);
+  $("#final-detail").textContent = parts.length ? `${fmtT(rec.elapsed)} + ${L("straff","penalty")} (${parts.join(" · ")})` : L("Ingen hint brukt","No hints used");
   $("#final-message").textContent = state.mystery.finalMessage || "";
   const lastTask = state.mystery.tasks[state.mystery.tasks.length-1];
   $("#final-reward").innerHTML = (lastTask && lastTask.reward && lastTask.reward.image) ? `<img src="${lastTask.reward.image}" alt="${esc(lastTask.reward.alt||'')}">` : "";
-  let entries=[]; try { entries = onlyTodayForHafslund(state.mysteryId, await Storage.getEntries(state.mysteryId)); } catch(e){ entries=[]; }
+  let entries=[]; try { entries = onlyTodayForHafslund(rec.mysteryId, await Storage.getEntries(rec.mysteryId)); } catch(e){ entries=[]; }
   entries.sort((a,b)=>(a.totalTime||a.time)-(b.totalTime||b.time));
-  renderTidstavle(entries, totalTime);
+  renderTidstavle(entries, rec.totalTime);
   $("#tid-sub").textContent = state.mystery.name;
-  state.currentRating=0; $("#fb").style.display=""; $("#fb-thanks").style.display="none"; $("#fb-text").value=""; $$("#fb-stars span").forEach(s=>s.classList.remove("on"));
+  state.currentRating=0; $("#fb").style.display = rec.fbSent ? "none" : ""; $("#fb-thanks").style.display = rec.fbSent ? "block" : "none"; $("#fb-text").value=""; $$("#fb-stars span").forEach(s=>s.classList.remove("on"));
   $("#overlay").classList.add("is-open");
+}
+function loadResult(){
+  try {
+    const rec = JSON.parse(localStorage.getItem(RESULT_KEY));
+    if(rec && rec.mysteryId && raw(rec.mysteryId) && Date.now()-rec.ts < RESULT_TTL) return rec;
+  } catch(e){}
+  try { localStorage.removeItem(RESULT_KEY); } catch(e){}
+  return null;
+}
+function clearResult(){ try { localStorage.removeItem(RESULT_KEY); } catch(e){} }
+/* Etter omlasting på resultatskjermen: bygg tavlen ferdig løst og vis resultatet igjen, uten å lagre tiden på nytt. */
+function restoreResult(rec){
+  const m = raw(rec.mysteryId);
+  state.mysteryId=rec.mysteryId; state.teamName=rec.teamName; state.players=rec.players||0; state.mystery=getMystery(m);
+  setLangFor(rec.mysteryId); applyChrome();
+  state.started=true; state.currentTask=state.mystery.tasks.length-1; state.solved = Array.isArray(rec.solved) ? rec.solved : [];
+  $("#board-name").textContent = state.mystery.name;
+  $("#board-timer").textContent = fmtT(rec.totalTime); $("#board-timer").classList.remove("hidden-time");
+  buildBoard();
+  state.mystery.tasks.forEach((t,i)=>{ const c=$(`.evid[data-idx="${i+1}"]`); if(c) fillSolved(c, t, state.solved[i] || { a:"", g:false }); });
+  show("board"); applyStates(); updateProgress();
+  requestAnimationFrame(()=>{ layoutBoard(); setCam(camForOverview()); applyCam(); });
+  showResult(rec);
 }
 
 function renderTidstavle(entries, myTotal){
@@ -946,14 +997,15 @@ $("#fb-submit").addEventListener("click", async ()=>{
   const fb = { team:state.teamName, rating:state.currentRating, comment:$("#fb-text").value, date:new Date().toISOString() };
   try { await Storage.saveFeedback(state.mysteryId, fb); } catch(e){}
   $("#fb").style.display="none"; $("#fb-thanks").style.display="block";
+  const rec = loadResult(); if(rec){ rec.fbSent = true; try { localStorage.setItem(RESULT_KEY, JSON.stringify(rec)); } catch(e){} }
 });
 
 /* =========================================================================
    NAV
    ========================================================================= */
 $("#btn-board-back").addEventListener("click", async ()=>{ if(await showConfirm(L("Dere kan fortsette etterforskningen senere.","You can continue the investigation later."),L("Avslutt","Quit"),L("Bli værende","Keep going"),L("AVSLUTT","QUIT"))) backToArchive(); });
-$("#btn-win-back").addEventListener("click", backToArchive);
-function backToArchive(){ clearInterval(state.timerInterval); stopCam(); if(state.stopAudio){state.stopAudio();state.stopAudio=null;} state.started=false; state.flying=false; $("#hud").classList.remove("hud--dim"); $("#overlay").classList.remove("is-open"); show(state.preselected ? "entry" : "menu"); }
+$("#btn-win-back").addEventListener("click", ()=>{ clearResult(); backToArchive(); });
+function backToArchive(){ clearInterval(state.timerInterval); stopCam(); stopAllAudio(); state.started=false; state.flying=false; $("#hud").classList.remove("hud--dim"); $("#overlay").classList.remove("is-open"); show(state.preselected ? "entry" : "menu"); }
 
 $("#board-timer").addEventListener("click", ()=>{
   state.timerVisible = !state.timerVisible;
@@ -1070,7 +1122,7 @@ updateFullscreenBtn();
    DASHBOARD — real Firebase aggregates, styled as the HQ
    ========================================================================= */
 const starRow = n => `${"★".repeat(n)}<span>${"★".repeat(5-n)}</span>`;
-async function openDashboard(onlyId){
+async function openDashboard(onlyId, silent){
   cur = EN ? "en" : "no";
   show("dashboard");
   const dm = onlyId ? raw(onlyId) : null;
@@ -1087,7 +1139,7 @@ async function openDashboard(onlyId){
   const titleEl = document.querySelector(".dash__title");
   if(titleEl) titleEl.textContent = dm ? getMystery(dm).name : L("Saksoversikt","Case overview");
   $("#dash-date").textContent = new Date().toLocaleDateString(EN?"en-GB":"no-NO", {day:"numeric",month:"long",year:"numeric"});
-  $("#dash-kpis").innerHTML = `<div class="dash-empty">${L("Laster…","Loading…")}</div>`;
+  if(!silent) $("#dash-kpis").innerHTML = `<div class="dash-empty">${L("Laster…","Loading…")}</div>`;   // storskjermen oppdateres stille hvert minutt
   let times=[], feedback=[], visits=[];
   try { times = await Storage.getEntries(onlyId||null); } catch(e){}
   try { feedback = await Storage.getFeedback(onlyId||null); } catch(e){}
@@ -1157,6 +1209,7 @@ async function openDashboard(onlyId){
   $("#dash-leaders").innerHTML = leaders.length ? leaders.map((e,i)=>{ const cls=["gold","silver","bronze"][i]||""; return `<li><span class="lead__rank ${cls}">${i+1}</span><div class="lead__info"><div class="lead__team">${esc(e.team)}</div><div class="lead__myst">${esc(getMysteryName(e.mysteryId))}</div></div><span class="lead__time">${fmtT(e.totalTime||e.time)}</span></li>`; }).join("") : `<li class="dash-empty">${L("Ingen tider ennå.","No times yet.")}</li>`;
   // feedback notes
   const allNotes=[]; Object.values(stats).forEach(s=> s.notes.forEach(f=> allNotes.push(f)));
+  allNotes.sort((a,b)=> String(b.date||"").localeCompare(String(a.date||"")));   // nyeste tilbakemeldinger først
   const cols=["y","p","b","g"];
   $("#dash-feedback").innerHTML = allNotes.length ? allNotes.slice(0,6).map((f,i)=>`<div class="note ${cols[i%4]}" style="--r:${i%2?1.6:-1.8}deg"><div class="note__stars">${starRow(f.rating||0)}</div><div class="note__text">${esc(f.comment)}</div><div class="note__team">${esc(f.team||"?")}</div></div>`).join("") : `<div class="dash-empty">${L("Ingen tilbakemeldinger ennå.","No feedback yet.")}</div>`;
   requestAnimationFrame(()=> $$("#dash-bars .bar__fill").forEach(f=> f.style.transform=`scaleX(${f.dataset.w/100})`));
@@ -1223,8 +1276,9 @@ async function ebInit(){
     if(dm){
       document.title = `${getMystery(dm).name} · Dashboard`;
       await storageReadyPromise;
+      $("#btn-dash-back").style.display="none";   // storskjermen skal ikke kunne havne i gjestemenyen
       openDashboard(dm.id);
-      setInterval(()=> openDashboard(dm.id), 60000);
+      setInterval(()=> openDashboard(dm.id, true), 60000);
       return;
     }
   }
@@ -1233,10 +1287,16 @@ async function ebInit(){
   if(pre){
     const m = visibleMysteries().find(x=>x.id===pre.toLowerCase());
     if(m){ state.preselected = true; document.title = getMystery(m).name; goEntry(m.id); }
+    else await showAlert(L("Vi fant ikke mysteriet i denne lenken. Sjekk at dere skannet riktig QR-kode, eller spør i resepsjonen.","We couldn't find the mystery in this link. Check that you scanned the right QR code, or ask at reception."), L("UKJENT LENKE","UNKNOWN LINK"));
   }
 
-  // resume an in-progress run
-  const sess = SessionStore.load();
+  // resume an in-progress run (gamle økter fra i går tilbys ikke)
+  let sess = SessionStore.load();
+  if(sess && sess.startTime && Date.now()-sess.startTime > SESSION_TTL){ SessionStore.clear(); sess = null; }
+  if(!sess || !sess.startTime){
+    const done = loadResult();
+    if(done && (!pre || pre.toLowerCase()===done.mysteryId)) restoreResult(done);
+  }
   if(sess && sess.startTime && sess.mysteryId && sess.teamName){
     const m = raw(sess.mysteryId);
     if(m){
@@ -1257,9 +1317,19 @@ function resumeBoard(sess){
   setLangFor(sess.mysteryId); applyChrome();
   state.taskStats = sess.taskStats || state.mystery.tasks.map(()=>({hints:0,gaveUp:false,timeSpent:0}));
   state.taskStartTime = sess.taskStartTime || Date.now();
+  state.solved = Array.isArray(sess.solved) ? sess.solved.slice() : [];
+  state.followUpPart1 = sess.followUpPart1 || null;
   $("#board-name").textContent = state.mystery.name;
   buildBoard();
-  for(let t=0;t<state.currentTask;t++){ const c=$(`.evid[data-idx="${t+1}"]`); if(c){ c.classList.add("is-solved"); c.dataset.stamp=STAMP_SOLVED; openLock(c, true); } }
+  for(let t=0;t<state.currentTask;t++){
+    const c=$(`.evid[data-idx="${t+1}"]`), task=state.mystery.tasks[t]; if(!c) continue;
+    const gaveUp = !!(state.taskStats[t] && state.taskStats[t].gaveUp);
+    // økter lagret før svar ble husket: vis fasitsvaret i stedet for et tomt felt
+    const rec = state.solved[t] || { a: String(toArr(task.followUp ? task.followUp.answer : task.answer)[0] || ""), g: gaveUp, f: !!task.followUp };
+    fillSolved(c, task, rec);
+  }
+  const fu = state.followUpPart1;
+  if(fu && fu.i===state.currentTask){ const c=$(`.evid[data-idx="${fu.i+1}"]`); if(c && c._enterFollowUp) c._enterFollowUp(fu.a); }
   show("board"); startTimer(); applyStates(); updateProgress();
   requestAnimationFrame(()=>{ layoutBoard(); const c=$(`.evid[data-idx="${state.currentTask+1}"]`); if(c){ setCam(camForCard(c)); applyCam(); } });
 }

@@ -191,7 +191,8 @@ button{ font-family:inherit; cursor:pointer; border:none; background:none; color
 .evid.is-solved .solved-answer{ display:block; }
 .solved-answer .lbl{ font-size:.58rem; letter-spacing:.22em; text-transform:uppercase; color:var(--ink-faint); }
 .solved-answer .val{ font-family:'Caveat',cursive; font-weight:700; font-size:1.7rem; color:var(--string); line-height:1.05; margin-top:2px; }
-.solved-answer .explain{ display:none; font-family:'Inter',sans-serif; font-weight:400; font-size:.85rem; line-height:1.5; color:var(--ink-faint); margin-top:8px; }
+.solved-answer .explain{ font-family:'Inter',sans-serif; font-weight:400; font-size:.85rem; line-height:1.5; color:var(--ink-soft); margin-top:8px; }
+.solved-answer .explain:empty{ display:none; }
 .solved-answer .reward-img{ display:block; width:100%; margin-top:12px; border-radius:6px; box-shadow:0 6px 18px rgba(60,40,20,.3); }
 
 .evid-images{ display:flex; flex-wrap:wrap; gap:14px; margin-top:16px; }
