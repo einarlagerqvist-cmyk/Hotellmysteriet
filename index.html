@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600&family=Special+Elite&family=Caveat:wght@600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20261212b">
+<link rel="stylesheet" href="style.css?v=20261212c">
 </head>
 <body>
 <div class="app">
@@ -21,9 +21,9 @@
         <div class="masthead__sub" id="brand-sub">Uoppklarte saker</div>
         <div class="masthead__rule"></div>
       </header>
-      <div id="cases" class="cases"></div>
+      <div class="archive__top"><button class="link-btn" id="btn-lb">Se tidstavlen</button></div>
+      <div id="cases"></div>
       <div class="archive__actions">
-        <button class="link-btn" id="btn-lb">Se tidstavlen</button>
         <button class="link-quiet" id="btn-admin">admin</button>
       </div>
     </div></div>
@@ -63,12 +63,14 @@
       <span class="verdict__stamp" id="verdict-stamp">Oppklart</span>
       <div class="verdict__kicker" id="verdict-kicker">Sakens konklusjon</div>
       <h2 class="verdict__title" id="verdict-title">Saken er løst</h2>
-      <div class="solution"><div class="solution__h" id="sol-h">Løsningen</div><p class="verdict__body" id="final-message"></p></div>
       <div class="result-hero">
+        <div class="result-hero__team" id="final-team"></div>
         <div class="result-hero__time" id="final-time">00:00:00</div>
         <div class="result-hero__rank" id="final-rank"></div>
         <div class="result-hero__detail" id="final-detail"></div>
+        <button type="button" class="result-hero__share" id="btn-share" hidden>Del resultatet</button>
       </div>
+      <div class="solution" id="solution"><div class="solution__h" id="sol-h">Løsningen</div><p class="verdict__body" id="final-message"></p><button type="button" class="solution__more" id="sol-more" hidden>Les hele løsningen ▾</button></div>
       <div class="reward-box" id="final-reward"></div>
       <div class="tidstavle">
         <div class="tidstavle__h"><span class="tidstavle__title" id="tid-title">Tidstavlen</span><span class="tidstavle__sub" id="tid-sub"></span></div>
@@ -151,7 +153,7 @@
 </div>
 
 <!-- Real data + logic (CONFIG, UI_TEXT, Storage, scoring) — verbatim copy of script.js, init() neutralised -->
-<script src="script.js?v=20261212b"></script>
+<script src="script.js?v=20261212c"></script>
 
 <!-- Evidence Board view layer (reuses the globals above; declares nothing that collides) -->
 <script>
@@ -197,9 +199,23 @@ function raw(id){ return CONFIG.mysteries.find(m=>m.id===id); }
    ARCHIVE
    ========================================================================= */
 const ACCENTS = { hafslund:"#9d2a20", ramme:"#3a6ea5", dalen:"#5a7d4f", fossheim:"#8a6d3b", hurdalsjoen:"#4f6d7a", oslo:"#6a4a8a", are:"#7a1c1c", leangkollen:"#4a6d4a" };
+// Bedriftsmysteriene (laget for én bedrift) samles i egen gruppe under hotellene
+const CORPORATE_IDS = ["glassburet","sicra","aon"];
 function renderArchive(){
   const wrap = $("#cases"); wrap.innerHTML="";
-  visibleMysteries().forEach((m,i)=>{
+  const all = visibleMysteries();
+  const groups = [
+    { label: L("Hotellmysterier","Hotel mysteries","Hotellmysterium"), list: all.filter(m=> !CORPORATE_IDS.includes(m.id)) },
+    { label: L("Bedriftsmysterier","Corporate mysteries","Bedriftsmysterium"), list: all.filter(m=> CORPORATE_IDS.includes(m.id)) }
+  ].filter(g=> g.list.length);
+  let n = 0;
+  groups.forEach(g=>{
+    if(groups.length > 1){ const h=document.createElement("h2"); h.className="cases__h"; h.textContent=g.label; wrap.appendChild(h); }
+    const grid=document.createElement("div"); grid.className="cases"; wrap.appendChild(grid);
+    g.list.forEach(m=> grid.appendChild(caseCard(m, n++)));
+  });
+}
+function caseCard(m, i){
     const res = getMystery(m);
     const langs = m.en ? "NO / EN" : (EN ? "EN" : "NO");
     const el = document.createElement("button");
@@ -209,8 +225,7 @@ function renderArchive(){
       <div class="case__name">${esc(res.name)}</div>
       <div class="case__meta"><b>${res.tasks.length} ${L("bevis","clues")}</b><span class="dot"></span>${langs}</div>`;
     el.addEventListener("click", ()=>goEntry(m.id));
-    wrap.appendChild(el);
-  });
+    return el;
 }
 
 /* =========================================================================
@@ -987,7 +1002,27 @@ async function showResult(rec){
   renderTidstavle(entries, rec.totalTime);
   $("#tid-sub").textContent = state.mystery.name;
   state.currentRating=0; $("#fb").style.display = rec.fbSent ? "none" : ""; $("#fb-thanks").style.display = rec.fbSent ? "block" : "none"; $("#fb-text").value=""; $$("#fb-stars span").forEach(s=>s.classList.remove("on"));
-  $("#overlay").classList.add("is-open");
+  // kompakt resultatbevis: lag og dato over tiden, så et skjermbilde av toppen er nok
+  const d = new Date(rec.ts || Date.now());
+  $("#final-team").textContent = `${rec.teamName || ""} · ${d.toLocaleDateString(EN ? "en-GB" : "nb-NO", { day:"numeric", month:"long", year:"numeric" })}`;
+  const share = $("#btn-share");
+  share.hidden = !navigator.share;
+  share.textContent = L("Del resultatet","Share the result","Del resultatet");
+  share.onclick = ()=>{
+    const text = L(`${rec.teamName} løste «${state.mystery.name}» på ${fmtT(rec.totalTime)} (${$("#final-rank").textContent}).`,
+                   `${rec.teamName} solved “${state.mystery.name}” in ${fmtT(rec.totalTime)} (${$("#final-rank").textContent}).`,
+                   `${rec.teamName} løyste «${state.mystery.name}» på ${fmtT(rec.totalTime)} (${$("#final-rank").textContent}).`);
+    navigator.share({ title: state.mystery.name, text }).catch(()=>{});
+  };
+  const ov = $("#overlay"); ov.classList.add("is-open"); ov.scrollTop = 0;
+  // lang løsningstekst kortes ned bak «Les hele løsningen», så resultatet ikke drukner
+  const sol = $("#solution"), more = $("#sol-more");
+  sol.classList.add("is-clamped");
+  more.textContent = L("Les hele løsningen ▾","Read the full solution ▾","Les heile løysinga ▾");
+  const body = $("#final-message");
+  more.hidden = !(body.scrollHeight > body.clientHeight + 4);
+  if(more.hidden) sol.classList.remove("is-clamped");
+  more.onclick = ()=>{ sol.classList.remove("is-clamped"); more.hidden = true; };
 }
 function loadResult(){
   try {
@@ -1016,7 +1051,9 @@ function restoreResult(rec){
 function renderTidstavle(entries, myTotal){
   const myIdx = entries.findIndex(e=> e.team===state.teamName && (e.totalTime||e.time)===myTotal);
   const total = entries.length, rank = myIdx+1;
-  $("#final-rank").textContent = rank===1 ? L("1. plass! 🏆","1st place! 🏆")
+  $("#final-rank").textContent = myIdx<0 ? ""   // tiden ble ikke funnet i listen (f.eks. uten nett): ingen plassering heller enn «0. plass»
+    : (rank===1 && total===1) ? L("Første lag i mål! 🏆","First team to finish! 🏆","Første lag i mål! 🏆")
+    : rank===1 ? L("1. plass! 🏆","1st place! 🏆")
     : rank===2 ? L("2. plass 🥈","2nd place 🥈")
     : rank===3 ? L("3. plass 🥉","3rd place 🥉")
     : L(`${rank}. plass av ${total} lag`, `${rank} of ${total} teams`);
@@ -1088,19 +1125,28 @@ $("#btn-lb-back").addEventListener("click", ()=> show(state.preselected ? "entry
 async function openLeaderboard(){
   cur = EN ? "en" : "no";
   show("leaderboard");
+  // Én nedtrekksliste i stedet for en knapp per mysterium. Tider rangeres bare innen samme mysterium;
+  // «Alle mysterier» finnes kun for admin (sletting og oversikt).
   const filter = $("#lb-filter"); filter.innerHTML="";
-  const allBtn = document.createElement("button"); allBtn.className="fbtn"; allBtn.textContent=L("Alle","All");
-  allBtn.addEventListener("click", ()=> loadLB(null, allBtn)); filter.appendChild(allBtn);
-  let def = allBtn;
-  visibleMysteries().forEach(m=>{ const res=getMystery(m); const b=document.createElement("button"); b.className="fbtn"; b.textContent=res.name; b.addEventListener("click", ()=>loadLB(m.id,b)); filter.appendChild(b); if(state.preselected && m.id===state.mysteryId) def=b; });
-  loadLB(state.preselected?state.mysteryId:null, def);
+  const lab = document.createElement("label"); lab.htmlFor="lb-select"; lab.textContent=L("Mysterium","Mystery","Mysterium");
+  const sel = document.createElement("select"); sel.id="lb-select"; sel.className="lb__select";
+  const ms = visibleMysteries();
+  const dupes = new Set(ms.map(m=>getMystery(m).name).filter((n,i,a)=> a.indexOf(n)!==i));
+  if(state.isAdmin){ const o=document.createElement("option"); o.value=""; o.textContent=L("Alle mysterier","All mysteries","Alle mysteria"); sel.appendChild(o); }
+  const seen={};   // like navn skilles med et nøytralt nummer, aldri med ID-en (den kan være et kundenavn)
+  ms.forEach(m=>{ const o=document.createElement("option"); o.value=m.id; const n=getMystery(m).name; seen[n]=(seen[n]||0)+1; o.textContent = dupes.has(n) ? `${n} (${seen[n]})` : n; sel.appendChild(o); });
+  const start = (state.mysteryId && ms.some(m=>m.id===state.mysteryId)) ? state.mysteryId : (state.isAdmin ? "" : (ms[0]&&ms[0].id));
+  sel.value = start || "";
+  sel.addEventListener("change", ()=> loadLB(sel.value || null));
+  filter.append(lab, sel);
+  loadLB(sel.value || null);
 }
-function renderLBEntries(entries){
+function renderLBEntries(entries, mixed){
   const list=$("#lb-list");
   if(!entries.length){ list.innerHTML=`<div class="lb-empty">${L("Ingen tider ennå.","No times yet.")}</div>`; return; }
   list.innerHTML = entries.slice(0,25).map((e,i)=>{
     const rk=i+1, rcls=rk<=3?` r${rk}`:"", t=e.totalTime||e.time;
-    const mystery = e.mysteryId ? getMysteryName(e.mysteryId) : "";
+    const mystery = (mixed && e.mysteryId) ? getMysteryName(e.mysteryId) : "";   // navnet trengs bare når flere mysterier vises samlet
     const parts = [mystery, e.date||""].filter(Boolean);
     const meta = parts.length ? parts.join(" · ") : "";
     return `<div class="tid-row${rcls}"><span class="tid-rank">${rk}</span><span class="tid-team">${esc(e.team)}${meta?`<span style="font-size:.62rem;color:var(--ink-faint)"> · ${esc(meta)}</span>`:""}</span><span class="tid-time">${fmtT(t)}</span></div>`;
@@ -1108,10 +1154,10 @@ function renderLBEntries(entries){
 }
 
 async function loadLB(mysteryId, activeBtn){
-  $$(".fbtn").forEach(b=>b.classList.remove("active")); if(activeBtn) activeBtn.classList.add("active");
+  const lbSel=$("#lb-select"); if(lbSel && (lbSel.value||null)!==mysteryId) lbSel.value = mysteryId || "";
   let entries=[]; try { entries = onlyTodayForHafslund(mysteryId, await Storage.getEntries(mysteryId)); } catch(e){}
   entries.sort((a,b)=>(a.totalTime||a.time)-(b.totalTime||b.time));
-  renderLBEntries(entries);
+  renderLBEntries(entries, !mysteryId);
 
   const box=$("#admin-box");
   if(state.isAdmin){
@@ -1141,7 +1187,7 @@ $("#btn-admin").addEventListener("click", ()=>{
   const pw = prompt("Admin-passord:");
   if(pw === CONFIG.adminPassword){ state.isAdmin=true; openLeaderboard(); }
 });
-$("#btn-clear-all").addEventListener("click", async ()=>{ if(await showConfirm(L("Slette ALLE tider og tilbakemeldinger for ALLE mysterier? Kan ikke angres.","Delete ALL times and feedback for ALL mysteries? Cannot be undone."),L("Slett","Delete"),L("Avbryt","Cancel"),L("SLETT ALT","DELETE ALL"),true)){ await Storage.clearAll(); loadLB(null, $(".fbtn")); } });
+$("#btn-clear-all").addEventListener("click", async ()=>{ if(await showConfirm(L("Slette ALLE tider og tilbakemeldinger for ALLE mysterier? Kan ikke angres.","Delete ALL times and feedback for ALL mysteries? Cannot be undone."),L("Slett","Delete"),L("Avbryt","Cancel"),L("SLETT ALT","DELETE ALL"),true)){ await Storage.clearAll(); loadLB(($("#lb-select")||{}).value || null); } });
 $("#btn-open-dash").addEventListener("click", ()=> openDashboard());
 $("#btn-dash-back").addEventListener("click", ()=> openLeaderboard());
 
