@@ -2,42 +2,53 @@
   "rules": {
     "times": {
       ".read": true,
+      ".write": "auth != null && auth.uid === 'rwf8XLCOecPCNi6eO023kH9U0q72'",
       "$mysteryId": {
-        ".write": true,
         "$entryId": {
+          ".write": "!data.exists() && newData.exists()",
           ".validate": "newData.hasChildren(['team', 'time', 'date', 'hints', 'totalTime'])"
         }
       }
     },
     "feedback": {
       ".read": true,
+      ".write": "auth != null && auth.uid === 'rwf8XLCOecPCNi6eO023kH9U0q72'",
       "$mysteryId": {
-        ".write": true
-      }
-    },
-    "groups": {
-      ".read": true,
-      "$mysteryId": {
-        ".write": true
+        "$entryId": {
+          ".write": "!data.exists() && newData.exists()"
+        }
       }
     },
     "starts": {
       ".read": true,
+      ".write": "auth != null && auth.uid === 'rwf8XLCOecPCNi6eO023kH9U0q72'",
       "$mysteryId": {
-        ".write": true
+        "$entryId": {
+          ".write": "!data.exists() && newData.exists()"
+        }
       }
     },
     "wrong": {
       ".read": true,
+      ".write": "auth != null && auth.uid === 'rwf8XLCOecPCNi6eO023kH9U0q72'",
       "$mysteryId": {
-        ".write": true
+        "$entryId": {
+          ".write": "!data.exists() && newData.exists()"
+        }
       }
     },
     "visits": {
       ".read": true,
+      ".write": "auth != null && auth.uid === 'rwf8XLCOecPCNi6eO023kH9U0q72'",
       "$mysteryId": {
-        ".write": true
+        "$entryId": {
+          ".write": "!data.exists() && newData.exists()"
+        }
       }
+    },
+    "groups": {
+      ".read": true,
+      ".write": "auth != null && auth.uid === 'rwf8XLCOecPCNi6eO023kH9U0q72'"
     }
   }
 }

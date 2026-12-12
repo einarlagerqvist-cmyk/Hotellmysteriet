@@ -211,11 +211,63 @@ function showConfirm(msg, confirmLabel, cancelLabel, headerLabel, isDanger) {
         cancelBtn.onclick  = () => cleanup(false);
         const onKey = e => { if (e.key === 'Escape' && cancelLabel) cleanup(false); };
         document.addEventListener('keydown', onKey);
-        setTimeout(() => confirmBtn.focus(), 40);
+        setTimeout(() => ((isDanger && cancelLabel) ? cancelBtn : confirmBtn).focus(), 40);
     });
 }
 function showAlert(msg, headerLabel) {
     return showConfirm(msg, T('modalOk'), null, headerLabel);
+}
+
+// ============================================================
+//  ADMIN-INNLOGGING (Firebase Auth, e-post og passord)
+// ============================================================
+function showAdminLogin() {
+    const en = LANG === 'en';
+    return new Promise(resolve => {
+        const modal = document.createElement('div');
+        modal.className = 'hm-modal is-open';
+        const field = 'display:block;width:100%;box-sizing:border-box;margin:0 0 10px;padding:10px 12px;border:1.5px solid rgba(60,42,18,.4);border-radius:3px;background:rgba(255,255,255,.55);color:inherit;font:inherit;font-size:16px;';
+        modal.innerHTML = `<div class="hm-modal__card" role="dialog" aria-modal="true" aria-labelledby="hm-admin-label">
+            <div class="hm-modal__pin"></div>
+            <div class="hm-modal__label" id="hm-admin-label">Admin</div>
+            <form novalidate>
+                <input type="email" name="email" autocomplete="username" placeholder="${en ? 'Email' : 'E-post'}" aria-label="${en ? 'Email' : 'E-post'}" required style="${field}">
+                <input type="password" name="password" autocomplete="current-password" placeholder="${en ? 'Password' : 'Passord'}" aria-label="${en ? 'Password' : 'Passord'}" required style="${field}">
+                <p class="hm-admin-err" role="alert" style="min-height:1.2em;margin:0 0 12px;font-size:.85rem;color:var(--stamp,#9d2a20);"></p>
+                <div class="hm-modal__actions">
+                    <button type="button" class="hm-modal__cancel">${en ? 'Cancel' : 'Avbryt'}</button>
+                    <button type="submit" class="hm-modal__confirm">${en ? 'Log in' : 'Logg inn'}</button>
+                </div>
+            </form></div>`;
+        document.body.appendChild(modal);
+        const form = modal.querySelector('form');
+        const err = modal.querySelector('.hm-admin-err');
+        const submit = modal.querySelector('.hm-modal__confirm');
+        const close = ok => { document.removeEventListener('keydown', onKey); modal.remove(); resolve(ok); };
+        const onKey = e => { if (e.key === 'Escape') close(false); };
+        document.addEventListener('keydown', onKey);
+        modal.querySelector('.hm-modal__cancel').onclick = () => close(false);
+        form.addEventListener('submit', async e => {
+            e.preventDefault();
+            const email = form.email.value.trim(), password = form.password.value;
+            if (!email || !password) { err.textContent = en ? 'Enter email and password.' : 'Skriv inn e-post og passord.'; return; }
+            submit.disabled = true; err.textContent = '';
+            try { await Storage.adminSignIn(email, password); close(true); }
+            catch (ex) {
+                submit.disabled = false;
+                err.textContent = (ex && ex.code === 'auth/too-many-requests')
+                    ? (en ? 'Too many attempts. Try again later.' : 'For mange forsøk. Prøv igjen senere.')
+                    : (en ? 'Wrong email or password.' : 'Feil e-post eller passord.');
+            }
+        });
+        setTimeout(() => form.email.focus(), 40);
+    });
+}
+// Gir true når admin er innlogget (fra før eller via skjemaet).
+async function requestAdmin() {
+    try { if (await Storage.adminUser()) return true; }
+    catch (e) { await showAlert(LANG === 'en' ? 'Admin login needs an internet connection.' : 'Admin-innlogging krever nettforbindelse.', 'Admin'); return false; }
+    return showAdminLogin();
 }
 
 function getMystery(m) {
@@ -1928,7 +1980,7 @@ const CONFIG = {
         databaseURL: "https://hotellmysteriet-default-rtdb.europe-west1.firebasedatabase.app",
         projectId: "hotellmysteriet",
     },
-    adminPassword: "admin123",
+    // Admin logger inn med Firebase Auth (e-post/passord). Sletting håndheves i database.rules.json.
 };
 
 // ============================================================
@@ -2009,9 +2061,27 @@ const Storage = {
                 await this._loadScript("https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js");
                 firebase.initializeApp(CONFIG.firebaseConfig);
                 this._firebase = firebase.database();
+                // Lokal testing mot Firebase-emulatoren: http://localhost:5000/?emu=1
+                this._emu = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has("emu");
+                if (this._emu) this._firebase.useEmulator("127.0.0.1", 9000);
             } catch (e) { console.warn("Firebase failed", e); }
         }
     },
+    // Admin-innlogging. Auth-SDK-en lastes først når noen trykker «admin», så gjester slipper den.
+    _auth: null,
+    async _ensureAuth() {
+        if (this._auth) return this._auth;
+        if (!this._firebase) throw new Error("no-firebase");
+        await this._loadScript("https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js");
+        const auth = firebase.auth();
+        if (this._emu) auth.useEmulator("http://127.0.0.1:9099");
+        await new Promise(resolve => { const stop = auth.onAuthStateChanged(() => { stop(); resolve(); }); });
+        this._auth = auth;
+        return auth;
+    },
+    async adminUser() { return (await this._ensureAuth()).currentUser; },
+    async adminSignIn(email, password) { await (await this._ensureAuth()).signInWithEmailAndPassword(email, password); },
+    async adminSignOut() { if (this._auth) await this._auth.signOut(); },
     _loadScript(src) {
         return new Promise((resolve, reject) => {
             const s = document.createElement("script"); s.src = src; s.onload = resolve; s.onerror = reject; document.head.appendChild(s);
@@ -2035,13 +2105,14 @@ const Storage = {
         if (this._firebase) { try { await this._firebase.ref(`times/${mysteryId}`).push(entry); return; } catch (e) {} }
         this._local.saveEntry(mysteryId, entry);
     },
+    // Sletting krever innlogget admin. Feil kastes videre så UI-et kan si fra i stedet for å late som det gikk.
     async deleteEntry(mysteryId, key) {
-        if (this._firebase) { try { await this._firebase.ref(`times/${mysteryId}/${key}`).remove(); return; } catch (e) {} }
+        if (this._firebase) { await this._firebase.ref(`times/${mysteryId}/${key}`).remove(); return; }
         this._local.deleteEntry(mysteryId, key);
     },
     async clearAll() {
         if (this._firebase) {
-            try { await this._firebase.ref("times").remove(); await this._firebase.ref("feedback").remove(); await this._firebase.ref("visits").remove(); return; } catch (e) {}
+            await this._firebase.ref("times").remove(); await this._firebase.ref("feedback").remove(); await this._firebase.ref("visits").remove(); return;
         }
         this._local.clearAll();
     },
@@ -2266,10 +2337,9 @@ async function init() {
         document.getElementById("hm-feedback-thanks").style.display = "block";
     });
 
-    document.getElementById("admin-toggle").addEventListener("click", () => {
-        if (state.isAdmin) { state.isAdmin = false; document.getElementById("admin-panel").style.display = "none"; return; }
-        const pw = prompt("Admin-passord:");
-        if (pw === CONFIG.adminPassword) {
+    document.getElementById("admin-toggle").addEventListener("click", async () => {
+        if (state.isAdmin) { state.isAdmin = false; Storage.adminSignOut(); document.getElementById("admin-panel").style.display = "none"; return; }
+        if (await requestAdmin()) {
             state.isAdmin = true;
             if (document.getElementById("screen-leaderboard").classList.contains("active")) showLeaderboard();
         }

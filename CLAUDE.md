@@ -99,8 +99,14 @@ Sluttid = faktisk tid + (hint × 5 min) + (gi-opp × 10 min)
 - **localStorage** (fallback) — fungerer offline
 
 ### Admin-panel
-Passord: `admin123` (linje 325 i script.js).
+Innlogging med Firebase Auth (e-post/passord, `einar@hotellmysteriet.no`) via «admin»-knappen. Ingen passord i klientkoden.
 Gir tilgang til: slette resultater, statistikk per mysterium, all tilbakemelding.
+
+### Databaseregler (`database.rules.json`)
+- Gjester kan bare legge til nye oppføringer (`times`, `feedback`, `starts`, `wrong`, `visits`), aldri endre eller slette. Lesing er åpen (rapporter og teamdag leser uten nøkkel).
+- Bare admin-UID-en i reglene kan slette/overskrive. Ny admin = legg UID-en inn i reglene.
+- Reglene deployes IKKE av GitHub Actions: `firebase deploy --only database` manuelt.
+- Test aldri sletting mot produksjon. Lokal test mot emulator: `firebase emulators:start --project hotellmysteriet --only database,auth` (krever Java) og åpne appen på localhost med `?emu=1`.
 
 ---
 

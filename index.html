@@ -155,7 +155,7 @@
 </div>
 
 <!-- Real data + logic (CONFIG, UI_TEXT, Storage, scoring) — verbatim copy of script.js, init() neutralised -->
-<script src="script.js?v=20261213a"></script>
+<script src="script.js?v=20261213s"></script>
 
 <!-- Evidence Board view layer (reuses the globals above; declares nothing that collides) -->
 <script>
@@ -1196,17 +1196,17 @@ async function loadLB(mysteryId, activeBtn){
         row.appendChild(detBtn); row.appendChild(detBox);
       }
       const del=document.createElement("button"); del.className="admin-del"; del.textContent=L("Slett","Delete");
-      del.addEventListener("click", async ()=>{ await Storage.deleteEntry(e.mysteryId||mysteryId, e._key); loadLB(mysteryId, activeBtn); });
+      del.addEventListener("click", async ()=>{ try { await Storage.deleteEntry(e.mysteryId||mysteryId, e._key); } catch(err){ await adminDenied(); } loadLB(mysteryId, activeBtn); });
       row.appendChild(del); ae.appendChild(row);
     });
   } else box.style.display="none";
 }
-$("#btn-admin").addEventListener("click", ()=>{
-  if(state.isAdmin){ state.isAdmin=false; return; }
-  const pw = prompt("Admin-passord:");
-  if(pw === CONFIG.adminPassword){ state.isAdmin=true; openLeaderboard(); }
+$("#btn-admin").addEventListener("click", async ()=>{
+  if(state.isAdmin){ state.isAdmin=false; Storage.adminSignOut(); return; }
+  if(await requestAdmin()){ state.isAdmin=true; openLeaderboard(); }
 });
-$("#btn-clear-all").addEventListener("click", async ()=>{ if(await showConfirm(L("Slette ALLE tider og tilbakemeldinger for ALLE mysterier? Kan ikke angres.","Delete ALL times and feedback for ALL mysteries? Cannot be undone."),L("Slett","Delete"),L("Avbryt","Cancel"),L("SLETT ALT","DELETE ALL"),true)){ await Storage.clearAll(); loadLB(($("#lb-select")||{}).value || null); } });
+function adminDenied(){ return showAlert(L("Slettingen ble avvist. Logg inn som admin på nytt.","Delete was refused. Log in as admin again.","Slettinga vart avvist. Logg inn som admin på nytt."), "Admin"); }
+$("#btn-clear-all").addEventListener("click", async ()=>{ if(await showConfirm(L("Slette ALLE tider og tilbakemeldinger for ALLE mysterier? Kan ikke angres.","Delete ALL times and feedback for ALL mysteries? Cannot be undone."),L("Slett","Delete"),L("Avbryt","Cancel"),L("SLETT ALT","DELETE ALL"),true)){ try { await Storage.clearAll(); } catch(err){ await adminDenied(); } loadLB(($("#lb-select")||{}).value || null); } });
 $("#btn-open-dash").addEventListener("click", ()=> openDashboard());
 $("#btn-dash-back").addEventListener("click", ()=> openLeaderboard());
 
