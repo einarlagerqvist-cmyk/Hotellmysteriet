@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600&family=Special+Elite&family=Caveat:wght@600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20261213a">
+<link rel="stylesheet" href="style.css?v=20261213b">
 </head>
 <body>
 <div class="app">
@@ -36,13 +36,15 @@
       <div class="entry__kicker" id="entry-kicker">Ny etterforskning</div>
       <h1 class="entry__title" id="entry-title"></h1>
       <div class="entry__rule"></div>
+      <p class="entry__how" id="entry-how"></p>
       <label class="entry__label" id="entry-label" for="team-input">Lagets navn</label>
       <input id="team-input" class="field-input" type="text" maxlength="30" autocomplete="off" placeholder="Skriv inn lagnavnet…">
       <div id="size-wrap" style="display:none;margin-top:14px">
         <label class="entry__label" id="size-label" for="size-input">Hvor mange er dere på laget?</label>
         <input id="size-input" class="field-input" type="number" inputmode="numeric" min="1" max="99" step="1" autocomplete="off" placeholder="Antall personer">
       </div>
-      <button class="btn-primary" id="btn-begin" disabled>Start etterforskningen</button>
+      <p class="entry__need" id="entry-need" aria-live="polite"></p>
+      <button class="btn-primary" id="btn-begin" disabled>Åpne saksmappen</button>
       <button class="entry__back" id="btn-entry-back">◂ Tilbake til arkivet</button>
     </div></div>
   </section>
@@ -51,7 +53,7 @@
   <section id="screen-board" class="screen">
     <div class="board"><div class="board__frame">
       <div class="hud" id="hud">
-        <button class="hud__back" id="btn-board-back">◂ Avbryt</button>
+        <button class="hud__back" id="btn-board-back">◂ Gå ut</button>
         <div class="hud__title"><div class="hud__name" id="board-name"></div><div class="hud__progress" id="board-progress"></div></div>
         <div class="hud__timer" id="board-timer" title="Skjul/vis tid">00:00:00</div>
       </div>
@@ -95,8 +97,8 @@
       <input class="answer-input" id="cs-input" type="text" inputmode="text" autocomplete="off">
       <div class="err" id="cs-err" role="status" aria-live="polite"></div>
       <div id="cs-hint"></div>
-      <div class="toolrow"><button class="tool" id="cs-hintbtn"></button><button class="tool tool--giveup" id="cs-giveup"></button></div>
       <button class="answer-submit case-sheet__check" id="cs-check"></button>
+      <div class="toolrow"><button class="tool" id="cs-hintbtn"></button><button class="tool tool--giveup" id="cs-giveup"></button></div>
     </div></div>
   </section>
 
@@ -269,7 +271,13 @@ async function goEntry(id){
 const TEAM_SIZE_IDS = ["leangkollen","fleischers","karljohansvern","sundvolden","andalsnes","soria-moria","fru-haugans"];
 function needsSize(){ return TEAM_SIZE_IDS.includes(state.mysteryId); }
 function readSize(){ const n = parseInt($("#size-input").value,10); return (n>=1 && n<=99) ? n : 0; }
-function updateBeginEnabled(){ $("#btn-begin").disabled = !$("#team-input").value.trim() || (needsSize() && !readSize()); }
+function updateBeginEnabled(){
+  const noName = !$("#team-input").value.trim(), noSize = needsSize() && !readSize();
+  $("#btn-begin").disabled = noName || noSize;
+  $("#entry-need").textContent = noName && noSize ? L("Skriv inn lagnavnet og hvor mange dere er.","Enter your team name and how many you are.","Skriv inn lagnamnet og kor mange de er.")
+    : noName ? L("Skriv inn lagnavnet for å åpne saksmappen.","Enter your team name to open the case file.","Skriv inn lagnamnet for å opne saksmappa.")
+    : noSize ? L("Skriv inn hvor mange dere er på laget.","Enter how many are on your team.","Skriv inn kor mange de er på laget.") : "";
+}
 $("#team-input").addEventListener("input", updateBeginEnabled);
 $("#size-input").addEventListener("input", updateBeginEnabled);
 $("#size-input").addEventListener("keydown", e=>{ if(e.key==="Enter" && !$("#btn-begin").disabled) $("#btn-begin").click(); });
@@ -348,17 +356,18 @@ function pinHTML(){ return `<div class="evid__pin"><span class="pin"></span></di
 
 function makeBriefCard(){
   const briefText = state.mystery.intro || L(
-    "Velkommen, etterforsker. Bla gjennom konvoluttene og dokumentene dere har fått utdelt. Løs en oppgave om gangen. Hint er tilgjengelig, men koster 5 minutter i strafftid. Lykke til.",
+    "Velkommen, etterforsker. Bla gjennom konvoluttene og dokumentene dere har fått utdelt. Løs ett bevis om gangen. Hint er tilgjengelig, men koster 5 minutter i strafftid. Lykke til.",
     "Welcome, investigator. Browse the envelopes and documents you have been given. Solve one clue at a time. Hints are available, but cost 5 minutes of penalty time. Good luck.",
     "Velkomen, etterforskar. Bla gjennom konvoluttane og dokumenta de har fått utdelt. Løys eitt bevis om gongen. Hint er tilgjengeleg, men kostar 5 minutt i strafftid. Lukke til.");
   const el = document.createElement("article");
   el.className="evid evid--brief evid--doc"; el.dataset.idx="brief"; el.style.setProperty("--rot", jrot(0)+"deg");
-  el.innerHTML = `${pinHTML()}<span class="evid__tab">${L("Saksoversikt","Case file")}</span>
+  el.innerHTML = `${pinHTML()}<span class="evid__tab">${L("Saksoversikt","Case file","Saksoversikt")}</span>
     <div class="evid__body paper">
       <div class="dochead"><b>${L("POLITIET","POLICE")}</b><span>${L("SAKSMAPPE","CASE FILE")}</span></div>
       <div class="case-stamp">${L("Fortrolig","Classified","Fortruleg")}</div>
       <div class="evid__label">${L("Brifing","Briefing")}</div>
       <div class="evid__q">${esc(briefText)}</div>
+      ${state.mystery.intro ? `<div class="brief-rules"><b>${L("Slik spiller dere","How to play","Slik spelar de")}</b>${L("Ett bevis om gangen. Et hint legger 5 minutter til tiden, å gi opp legger til 10.","One clue at a time. A hint adds 5 minutes to your time, giving up adds 10.","Eitt bevis om gongen. Eit hint legg 5 minutt til tida, å gje opp legg til 10.")}</div>` : ""}
       <button class="brief-start" id="btn-brief-start">${L("Start etterforskningen","Start the investigation","Start etterforskinga")} ▸</button>
     </div>`;
   el.querySelector("#btn-brief-start").addEventListener("click", beginInvestigation);
@@ -398,8 +407,11 @@ function makeTaskCard(task, i){
   return el;
 }
 
-function kwNoteText(){ return L("💡 Stikkord holder, du trenger ikke skrive hele setninger.","💡 Keywords are enough, no need for full sentences.","💡 Stikkord held, du treng ikkje skrive heile setningar."); }
-function answerHTML(kw, hint){ const note = hint ? `📝 ${esc(hint)}` : (kw?kwNoteText():""); return `<div class="answer-area"><div class="answer-row"><textarea class="answer-input" rows="3" enterkeyhint="send" autocomplete="off" autocapitalize="sentences" spellcheck="false" placeholder="${L("Svaret…","The answer…","Svaret…")}" aria-label="${L("Svar","Answer","Svar")}"></textarea><button class="answer-submit">${L("Svar","Answer","Svar")}</button></div><div class="err" role="status" aria-live="polite"></div><div class="kw-note js-note">${note}</div><div class="toolrow"><button class="tool tool--hint">${L("Vis hint (−5 min)","Show hint (−5 min)","Vis hint (−5 min)")}</button><button class="tool tool--giveup" style="display:none;">${L("Gi opp","Give up","Gje opp")}</button></div></div>`; }
+// Straffen står på egen linje i knappen, så «(+5 min)» ikke brekkes midt i
+function hintLbl(){ return `${L("Vis hint","Show hint","Vis hint")} <span class="tool__cost">+5 min</span>`; }
+function giveupLbl(){ return `${L("Gi opp","Give up","Gje opp")} <span class="tool__cost">+10 min</span>`; }
+function kwNoteText(){ return L("Stikkord holder, dere trenger ikke skrive hele setninger.","Keywords are enough, no need for full sentences.","Stikkord held, de treng ikkje skrive heile setningar."); }
+function answerHTML(kw, hint){ const note = hint ? esc(hint) : (kw?kwNoteText():""); return `<div class="answer-area"><div class="answer-row"><textarea class="answer-input" rows="3" enterkeyhint="send" autocomplete="off" autocapitalize="sentences" spellcheck="false" placeholder="${L("Svaret…","The answer…","Svaret…")}" aria-label="${L("Svar","Answer","Svar")}"></textarea><button class="answer-submit">${L("Svar","Answer","Svar")}</button></div><div class="err" role="status" aria-live="polite"></div><div class="kw-note js-note">${note}</div><div class="toolrow"><button class="tool tool--hint">${hintLbl()}</button><button class="tool tool--giveup" style="display:none;">${giveupLbl()}</button></div></div>`; }
 function solvedAnswerHTML(){ return `<div class="solved-answer"><div class="lbl">${L("Deres svar","Your answer","Dykkar svar")}</div><div class="val"></div><div class="explain"></div></div>`; }
 function audioHTML(task){ return `<div class="card-audio"><div class="card-audio__divider"><span>${esc(task.audio.divider||L("Bevis","Evidence"))}</span></div><button class="audio-btn"><span class="ico">✦</span><span class="lbl">${esc(task.audio.label||L("Hør brevet","Hear the letter"))}</span></button></div>`; }
 function imagesHTML(task){
@@ -423,7 +435,7 @@ function lockHTML(cl){
   const dots = `<div class="codelock__dots">${'<span class="codelock__dot"></span>'.repeat(len)}</div>`;
   const digits = ["1","2","3","4","5","6","7","8","9"].map(d=>`<button type="button" class="codelock__key" data-k="${d}">${d}</button>`).join("");
   const keypad = `<div class="codelock__keypad">${digits}<span class="codelock__key codelock__key--blank" aria-hidden="true"></span><button type="button" class="codelock__key" data-k="0">0</button><button type="button" class="codelock__key codelock__key--back" data-k="back" aria-label="${L("Slett","Backspace","Slett")}">⌫</button></div>`;
-  const toolrow = `<div class="toolrow"><button type="button" class="tool tool--hint">${L("Vis hint (−5 min)","Show hint (−5 min)","Vis hint (−5 min)")}</button><button type="button" class="tool tool--giveup" style="display:none;">${L("Gi opp","Give up","Gje opp")}</button></div>`;
+  const toolrow = `<div class="toolrow"><button type="button" class="tool tool--hint">${hintLbl()}</button><button type="button" class="tool tool--giveup" style="display:none;">${giveupLbl()}</button></div>`;
   return `<div class="codelock">
     <div class="codelock__head"><span class="codelock__icon" aria-hidden="true">⌧</span><span class="codelock__label">${esc(cl.label||L("Låst bevis","Locked evidence","Låst bevis"))}</span></div>
     <div class="codelock__shut">
@@ -499,9 +511,9 @@ function wireLock(el, task, i){
       else if(e.key==="Backspace") pressKey("back");
     });
   }
-  if(hintBtn) hintBtn.addEventListener("click", ()=>{
-    if($(".hint", el)) return;
-    chargeHint(i);
+  if(hintBtn) hintBtn.addEventListener("click", async ()=>{
+    if($(".hint", el) || !await askHint(i)) return;
+    chargeHint(i); hintBtn.style.display="none";
     const h = document.createElement("div"); h.className="hint";
     h.innerHTML = `<b>${L("Hint · 5 min strafftid","Hint · 5 min penalty","Hint · 5 min strafftid")}</b>${esc(task.hint||"")}`;
     $(".codelock__shut", el).insertBefore(h, $(".toolrow", el));
@@ -509,7 +521,7 @@ function wireLock(el, task, i){
     layoutBoard(); cameraTo(camForCard(el, $(".codelock__shut .toolrow", el)), reduceMotion?0:380);
   });
   if(giveupBtn) giveupBtn.addEventListener("click", async ()=>{
-    if(!await showConfirm(L("Er dere sikre? Dette koster +10 minutter strafftid.","Are you sure? This costs +10 minutes penalty."),L("Gi opp","Give up"),L("Prøv videre","Keep trying"),L("GI OPP","GIVE UP"))) return;
+    if(!await showConfirm(L("Dere går videre uten å løse beviset, og 10 minutter legges til tiden deres.","You move on without solving the clue, and 10 minutes are added to your time.","De går vidare utan å løyse beviset, og 10 minutt blir lagt til tida dykkar."),L("Gi opp","Give up","Gje opp"),L("Prøv videre","Keep trying","Prøv vidare"),L("GI OPP?","GIVE UP?","GJE OPP?"),true)) return;
     state.gaveUpCount++; state.taskStats[i].gaveUp = true; SessionStore.save();
     if(!state.unlockedLocks) state.unlockedLocks=[];
     if(!state.unlockedLocks.includes(i)) state.unlockedLocks.push(i);
@@ -523,6 +535,11 @@ function wireLock(el, task, i){
 }
 
 /* ---- one hint per card (matches the original penalty rule) ---- */
+// Spør før hintet koster noe. Allerede betalt hint på samme bevis (f.eks. del 2) vises uten spørsmål.
+function askHint(i){
+  if(state.taskStats[i] && state.taskStats[i].hints) return Promise.resolve(true);
+  return showConfirm(L("Hintet legger 5 minutter til tiden deres.","The hint adds 5 minutes to your time.","Hintet legg 5 minutt til tida dykkar."),L("Vis hint","Show hint","Vis hint"),L("Ikke nå","Not now","Ikkje no"),L("VISE HINT?","SHOW HINT?","VISE HINT?"));
+}
 function chargeHint(i){ if(!state.taskStats[i].hints){ state.hintsUsed++; state.taskStats[i].hints = 1; SessionStore.save(); return true; } return false; }
 
 function wireCard(el, task, i){
@@ -552,19 +569,20 @@ function wireCard(el, task, i){
   function enterFollowUp(ans, animate){
     followUp = true;
     const oldHint = $(".hint", el); if(oldHint) oldHint.remove();   // del 1-hintet hører ikke til del 2, og blokkerte «Vis hint» der
+    hintBtn.style.display="";
     const done = document.createElement("div"); done.className="step-done";
     done.innerHTML = `<span class="step-done__check">✓</span><span class="step-done__txt">${esc(ans)}</span>`;
     qEl.parentNode.insertBefore(done, qEl);   // show that part 1 was answered correctly, above the follow-up question
     qEl.textContent = task.followUp.question;
     const noteEl = $(".js-note", el);
-    if(noteEl) noteEl.textContent = task.followUp.answerHint ? `📝 ${task.followUp.answerHint}` : kwNoteText();
+    if(noteEl) noteEl.textContent = task.followUp.answerHint ? task.followUp.answerHint : kwNoteText();
     input.value=""; input.classList.remove("wrong","right"); err.textContent="";
     if(animate){ layoutBoard(); cameraTo(camForCard(el, $(".answer-area", el)), reduceMotion?0:300); if(finePointer) input.focus({preventScroll:true}); }
   }
   el._enterFollowUp = ans => { if(task.followUp && !followUp) enterFollowUp(ans, false); };   // brukes når en økt gjenopptas midt i en todelt oppgave
   function attempt(){
     if(activeIdx()!==idx) return;
-    if(!input.value.trim()) return;
+    if(!input.value.trim()){ err.textContent = L("Skriv et svar først.","Type an answer first.","Skriv eit svar først."); if(finePointer) input.focus(); return; }
     if(matches(input.value)){
       if(task.followUp && !followUp){
         const ans = input.value.trim();
@@ -581,18 +599,18 @@ function wireCard(el, task, i){
   }
   submit.addEventListener("click", attempt);
   input.addEventListener("keydown", e=>{ if(e.key==="Enter" && !e.shiftKey){ e.preventDefault(); attempt(); } });
-  hintBtn.addEventListener("click", ()=>{
-    if($(".hint", el)) return;
-    chargeHint(i);
+  hintBtn.addEventListener("click", async ()=>{
+    if($(".hint", el) || !await askHint(i)) return;
+    chargeHint(i); hintBtn.style.display="none";
     const htext = (followUp && task.followUp && task.followUp.hint) ? task.followUp.hint : task.hint;
     const h = document.createElement("div"); h.className="hint";
-    h.innerHTML = `<b>${L("Hint · 5 min strafftid","Hint · 5 min penalty")}</b>${esc(htext||"")}`;
+    h.innerHTML = `<b>${L("Hint · 5 min strafftid","Hint · 5 min penalty","Hint · 5 min strafftid")}</b>${esc(htext||"")}`;
     $(".answer-area", el).insertBefore(h, $(".toolrow", el));
     giveup.style.display="";
     layoutBoard(); cameraTo(camForCard(el, $(".toolrow", el)), reduceMotion?0:380);
   });
   giveup.addEventListener("click", async ()=>{
-    if(!await showConfirm(L("Er dere sikre? Dette koster +10 minutter strafftid.","Are you sure? This costs +10 minutes penalty."),L("Gi opp","Give up"),L("Prøv videre","Keep trying"),L("GI OPP","GIVE UP"))) return;
+    if(!await showConfirm(L("Dere går videre uten å løse beviset, og 10 minutter legges til tiden deres.","You move on without solving the clue, and 10 minutes are added to your time.","De går vidare utan å løyse beviset, og 10 minutt blir lagt til tida dykkar."),L("Gi opp","Give up","Gje opp"),L("Prøv videre","Keep trying","Prøv vidare"),L("GI OPP?","GIVE UP?","GJE OPP?"),true)) return;
     state.gaveUpCount++; state.taskStats[i].gaveUp = true; SessionStore.save();
     const activeTask = (followUp && task.followUp) ? task.followUp : task;
     const ansArr = toArr(activeTask.answer);
@@ -678,9 +696,9 @@ function openCase(c, folder, ctx){
   $("#cs-prompt").textContent = L("Mord eller selvmord? Skriv hva som avslørte det. Stikkord holder.","Murder or suicide? Write what revealed it. Keywords are fine.","Mord eller sjølvmord? Skriv kva som avslørte det. Stikkord held.");
   const inp=$("#cs-input"); inp.value=""; inp.classList.remove("wrong","right"); inp.disabled=false; inp.placeholder=L("Stikkord…","Keyword…","Stikkord…");
   $("#cs-err").textContent=""; $("#cs-hint").innerHTML="";
-  $("#cs-hintbtn").textContent = L("Vis hint (−5 min)","Show hint (−5 min)","Vis hint (−5 min)");
+  $("#cs-hintbtn").innerHTML = hintLbl();
   $("#cs-hintbtn").style.display = c.hint ? "" : "none";
-  $("#cs-giveup").textContent = L("Gi opp","Give up","Gje opp");
+  $("#cs-giveup").innerHTML = giveupLbl();
   $("#cs-check").textContent = L("Sjekk","Check","Sjekk");
   $("#case-sheet").classList.add("open");
   if(finePointer) setTimeout(()=>inp.focus(), 120);
@@ -712,14 +730,14 @@ function isSuicideAnswer(v){
     folder.classList.remove("pending"); folder.classList.add("correct"); ctx.caseState[c.id]="correct";
     ctx.checkAll(); setTimeout(closeCase, 550);
   });
-  $("#cs-hintbtn").addEventListener("click", ()=>{
+  $("#cs-hintbtn").addEventListener("click", async ()=>{
     if(!curCase || !curCase.c.hint) return;
-    if(!curCase.hintShown){ chargeHint(curCase.ctx.taskIdx); curCase.hintShown=true; }
+    if(!curCase.hintShown){ if(!await askHint(curCase.ctx.taskIdx) || !curCase) return; chargeHint(curCase.ctx.taskIdx); curCase.hintShown=true; }
     $("#cs-hint").innerHTML = `<div class="hint"><b>${L("Hint · 5 min strafftid","Hint · 5 min penalty","Hint · 5 min strafftid")}</b>${esc(curCase.c.hint)}</div>`;
     $("#cs-hintbtn").style.display="none";
   });
   $("#cs-giveup").addEventListener("click", async ()=>{
-    if(!curCase) return; if(!await showConfirm(L("Er dere sikre? Dette koster +10 minutter strafftid.","Are you sure? This costs +10 minutes penalty."),L("Gi opp","Give up"),L("Prøv videre","Keep trying"),L("GI OPP","GIVE UP"))) return;
+    if(!curCase) return; if(!await showConfirm(L("Dere går videre uten å løse beviset, og 10 minutter legges til tiden deres.","You move on without solving the clue, and 10 minutes are added to your time.","De går vidare utan å løyse beviset, og 10 minutt blir lagt til tida dykkar."),L("Gi opp","Give up","Gje opp"),L("Prøv videre","Keep trying","Prøv vidare"),L("GI OPP?","GIVE UP?","GJE OPP?"),true)) return;
     const {c, folder, ctx}=curCase;
     state.gaveUpCount++; state.taskStats[ctx.taskIdx].gaveUp=true; SessionStore.save();
     ctx.caseState[c.id]="gaveUp"; folder.classList.remove("pending"); folder.classList.add("missed");
@@ -731,7 +749,7 @@ function wireSerial(el, task, i){
   const container = $(".serial", el); container.innerHTML="";
   const caseState={}; task.cases.forEach(c=>caseState[c.id]="pending");
   const note=document.createElement("div"); note.className="serial-note";
-  note.textContent = L("💡 Stikkord holder. Du trenger ikke skrive hele setninger.","💡 Keywords are enough. You don't need full sentences.","💡 Stikkord held. Du treng ikkje skrive heile setningar.");
+  note.textContent = L("Stikkord holder. Dere trenger ikke skrive hele setninger.","Keywords are enough. You don't need full sentences.","Stikkord held. De treng ikkje skrive heile setningar.");
   const progress=document.createElement("div"); progress.className="serial-progress";
   const grid=document.createElement("div"); grid.className="serial-grid";
   const proceed=document.createElement("button"); proceed.className="brief-start serial-proceed"; proceed.style.display="none"; proceed.textContent = L("Gå videre","Continue","Gå vidare")+" ▸";
@@ -885,7 +903,7 @@ function focusActive(){ if(!finePointer) return; const inp=$(`.evid[data-idx="${
 function activeCard(){ if(state.holdEl) return state.holdEl; const i=activeIdx(); return $(`.evid[data-idx="${i===0?'brief':i}"]`); }   // mens et løst kort holdes, er det «oppgaven» man vender tilbake til
 function showHome(on){
   const b=$("#btn-board-home"); if(!b) return;
-  if(on) b.textContent="↩ "+L("Tilbake til oppgaven","Back to the clue","Tilbake til oppgåva");
+  if(on) b.textContent="↩ "+L("Tilbake til beviset","Back to the clue","Tilbake til beviset");
   b.hidden=!on;
 }
 // "Away" = zoomed, moved sideways, or the active card mostly out of view. Plain
@@ -1102,7 +1120,7 @@ $("#fb-submit").addEventListener("click", async ()=>{
 /* =========================================================================
    NAV
    ========================================================================= */
-$("#btn-board-back").addEventListener("click", async ()=>{ if(await showConfirm(L("Dere kan fortsette etterforskningen senere.","You can continue the investigation later."),L("Avslutt","Quit"),L("Bli værende","Keep going"),L("AVSLUTT","QUIT"))) backToArchive(); });
+$("#btn-board-back").addEventListener("click", async ()=>{ if(await showConfirm(L("Klokken fortsetter å gå. Dere kan komme tilbake til samme bevis på denne mobilen.","The clock keeps running. You can come back to the same clue on this phone.","Klokka held fram med å gå. De kan kome tilbake til same bevis på denne mobilen."),L("Gå ut","Leave","Gå ut"),L("Bli i saken","Stay","Bli i saka"),L("GÅ UT AV SAKEN?","LEAVE THE CASE?","GÅ UT AV SAKA?"))) backToArchive(); });
 $("#btn-win-back").addEventListener("click", ()=>{ clearResult(); backToArchive(); });
 function backToArchive(){ clearInterval(state.timerInterval); stopCam(); stopAllAudio(); state.started=false; state.flying=false; $("#hud").classList.remove("hud--dim"); $("#overlay").classList.remove("is-open"); show(state.preselected ? "entry" : "menu"); }
 
@@ -1332,8 +1350,8 @@ function applyEnLabels(){
   const ph =(sel,txt)=>{ const el=$(sel); if(el) el.placeholder=txt; };
   set("#btn-lb","View leaderboard"); set("#btn-admin","admin");
   set("#entry-kicker","New investigation"); set("#entry-label","Team name"); set("#size-label","How many are on your team?"); ph("#size-input","Number of people");
-  set("#btn-begin","Start the investigation"); ph("#team-input","Enter team name…"); set("#btn-entry-back","◂ Back to the archive");
-  set("#btn-board-back","◂ Pause");
+  set("#btn-begin","Open the case file"); ph("#team-input","Enter team name…"); set("#btn-entry-back","◂ Back to the archive");
+  set("#btn-board-back","◂ Leave");
   set("#verdict-stamp","Solved"); set("#verdict-kicker","Case conclusion"); set("#verdict-title","The case is solved");
   set("#tid-title","Time board"); set("#sol-h","The solution");
   set("#fb-h","What did you think of the mystery?"); ph("#fb-text","What could be better? (optional)"); set("#fb-submit","Send feedback"); set("#fb-thanks","Thanks for the feedback!");
@@ -1353,10 +1371,11 @@ function applyChrome(){
   set("#entry-kicker", L("Ny etterforskning","New investigation","Ny etterforsking"));
   set("#entry-label", L("Lagets navn","Team name","Lagets namn"));
   set("#size-label", L("Hvor mange er dere på laget?","How many are on your team?","Kor mange er de på laget?")); ph("#size-input", L("Antall personer","Number of people","Tal personar"));
-  set("#btn-begin", L("Start etterforskningen","Start the investigation","Start etterforskinga"));
+  set("#btn-begin", L("Åpne saksmappen","Open the case file","Opne saksmappa"));
+  set("#entry-how", L("Dere løser saken her på mobilen, ett bevis om gangen, med konvoluttene dere har fått utdelt. Klokken starter når dere begynner etterforskningen, og det tar rundt en time.","You solve the case here on your phone, one clue at a time, using the envelopes you have been given. The clock starts when you begin the investigation, and it takes about an hour.","De løyser saka her på mobilen, eitt bevis om gongen, med konvoluttane de har fått utdelt. Klokka startar når de byrjar etterforskinga, og det tek om lag ein time."));
   ph("#team-input", L("Skriv inn lagnavnet…","Enter team name…","Skriv inn lagnamnet…"));
   set("#btn-entry-back", L("◂ Tilbake til arkivet","◂ Back to the archive","◂ Tilbake til arkivet"));
-  set("#btn-board-back", L("◂ Avbryt","◂ Pause","◂ Avbryt"));
+  set("#btn-board-back", L("◂ Gå ut","◂ Leave","◂ Gå ut"));
   set("#verdict-stamp", L("Oppklart","Solved","Oppklart"));
   set("#verdict-kicker", L("Sakens konklusjon","Case conclusion","Saka si oppklaring"));
   set("#verdict-title", L("Saken er løst","The case is solved","Saka er løyst"));
@@ -1371,7 +1390,7 @@ function applyChrome(){
 let storageReadyPromise = null;
 async function ebInit(){
   // language label for the brand subtitle
-  $("#brand-sub").textContent = L("Uoppklarte saker","Unsolved cases");
+  $("#brand-sub").textContent = L("Uoppklarte saker","Unsolved cases","Uoppklara saker");
   if(EN){ document.documentElement.lang="en"; applyEnLabels(); }
   renderArchive();
   storageReadyPromise = Storage.init();   // loads Firebase SDK + connects (old times become available)
@@ -1395,7 +1414,7 @@ async function ebInit(){
   if(pre){
     const m = visibleMysteries().find(x=>x.id===pre.toLowerCase());
     if(m){ state.preselected = true; document.title = getMystery(m).name; goEntry(m.id); }
-    else await showAlert(L("Vi fant ikke mysteriet i denne lenken. Sjekk at dere skannet riktig QR-kode, eller spør i resepsjonen.","We couldn't find the mystery in this link. Check that you scanned the right QR code, or ask at reception."), L("UKJENT LENKE","UNKNOWN LINK"));
+    else await showAlert(L("Vi fant ikke mysteriet i denne lenken. Sjekk at dere skannet riktig QR-kode, eller spør i resepsjonen.","We couldn't find the mystery in this link. Check that you scanned the right QR code, or ask at reception.","Vi fann ikkje mysteriet i denne lenka. Sjekk at de skanna rett QR-kode, eller spør i resepsjonen."), L("UKJENT LENKE","UNKNOWN LINK","UKJEND LENKE"));
   }
 
   // resume an in-progress run (gamle økter fra i går tilbys ikke)
@@ -1410,8 +1429,9 @@ async function ebInit(){
     if(m){
       const res = getMystery(m);
       const mins = Math.round((Date.now()-sess.startTime)/60000);
-      const ok = await showConfirm(L(`Lag: ${sess.teamName}\nMysterium: ${res.name}\nOppgave ${sess.currentTask+1} av ${res.tasks.length}\nStartet for ${mins} min siden`,`Team: ${sess.teamName}\nMystery: ${res.name}\nClue ${sess.currentTask+1} of ${res.tasks.length}\nStarted ${mins} min ago`),L("Fortsett","Continue"),L("Start på nytt","Start over"),L("FORTSETT?","CONTINUE?"));
-      if(ok) resumeBoard(sess); else SessionStore.clear();
+      const ok = await showConfirm(L(`Lag: ${sess.teamName}\nMysterium: ${res.name}\nBevis ${sess.currentTask+1} av ${res.tasks.length}\nStartet for ${mins} min siden`,`Team: ${sess.teamName}\nMystery: ${res.name}\nClue ${sess.currentTask+1} of ${res.tasks.length}\nStarted ${mins} min ago`,`Lag: ${sess.teamName}\nMysterium: ${res.name}\nBevis ${sess.currentTask+1} av ${res.tasks.length}\nStarta for ${mins} min sidan`),L("Fortsett","Continue","Hald fram"),L("Start på nytt","Start over","Start på nytt"),L("FORTSETTE?","CONTINUE?","HALDE FRAM?"));
+      const restart = !ok && await showConfirm(L("Lagets tid og svar så langt slettes.","Your team's time and answers so far will be deleted.","Laget si tid og svara så langt blir sletta."),L("Slett og start på nytt","Delete and start over","Slett og start på nytt"),L("Fortsett saken","Continue the case","Hald fram med saka"),L("START PÅ NYTT?","START OVER?","START PÅ NYTT?"),true);
+      if(restart) SessionStore.clear(); else resumeBoard(sess);
     } else SessionStore.clear();
   }
 }
