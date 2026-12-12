@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600&family=Special+Elite&family=Caveat:wght@600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20261212c">
+<link rel="stylesheet" href="style.css?v=20261212d">
 </head>
 <body>
 <div class="app">
@@ -78,7 +78,7 @@
       </div>
       <div class="fb" id="fb">
         <div class="fb__h" id="fb-h">Hva syntes dere om mysteriet?</div>
-        <div class="fb__stars" id="fb-stars"><span data-v="1">★</span><span data-v="2">★</span><span data-v="3">★</span><span data-v="4">★</span><span data-v="5">★</span></div>
+        <div class="fb__stars" id="fb-stars" role="group" aria-label="Vurdering"><button type="button" data-v="1" aria-label="1 av 5 stjerner" aria-pressed="false">★</button><button type="button" data-v="2" aria-label="2 av 5 stjerner" aria-pressed="false">★</button><button type="button" data-v="3" aria-label="3 av 5 stjerner" aria-pressed="false">★</button><button type="button" data-v="4" aria-label="4 av 5 stjerner" aria-pressed="false">★</button><button type="button" data-v="5" aria-label="5 av 5 stjerner" aria-pressed="false">★</button></div>
         <textarea class="fb__text" id="fb-text" placeholder="Hva kunne blitt bedre? (valgfritt)"></textarea>
         <button class="fb__submit" id="fb-submit">Send tilbakemelding</button>
       </div>
@@ -91,7 +91,7 @@
       <div class="case-sheet__label" id="cs-label"></div>
       <div class="case-sheet__prompt" id="cs-prompt"></div>
       <input class="answer-input" id="cs-input" type="text" inputmode="text" autocomplete="off">
-      <div class="err" id="cs-err"></div>
+      <div class="err" id="cs-err" role="status" aria-live="polite"></div>
       <div id="cs-hint"></div>
       <div class="toolrow"><button class="tool" id="cs-hintbtn"></button><button class="tool tool--giveup" id="cs-giveup"></button></div>
       <button class="answer-submit case-sheet__check" id="cs-check"></button>
@@ -153,7 +153,7 @@
 </div>
 
 <!-- Real data + logic (CONFIG, UI_TEXT, Storage, scoring) — verbatim copy of script.js, init() neutralised -->
-<script src="script.js?v=20261212c"></script>
+<script src="script.js?v=20261212d"></script>
 
 <!-- Evidence Board view layer (reuses the globals above; declares nothing that collides) -->
 <script>
@@ -199,6 +199,8 @@ function raw(id){ return CONFIG.mysteries.find(m=>m.id===id); }
    ARCHIVE
    ========================================================================= */
 const ACCENTS = { hafslund:"#9d2a20", ramme:"#3a6ea5", dalen:"#5a7d4f", fossheim:"#8a6d3b", hurdalsjoen:"#4f6d7a", oslo:"#6a4a8a", are:"#7a1c1c", leangkollen:"#4a6d4a" };
+// Toppfeltet har plass til én linje: «Mysteriet på Grand Hotel Åndalsnes» blir «Grand Hotel Åndalsnes»
+function hudName(n){ const short = String(n||"").replace(/^(Mysteriet (på|i) |Mysteriet |The )/i, ""); return short || n; }
 // Bedriftsmysteriene (laget for én bedrift) samles i egen gruppe under hotellene
 const CORPORATE_IDS = ["glassburet","sicra","aon"];
 function renderArchive(){
@@ -278,7 +280,7 @@ function enterBoard(){
   state.taskStats = state.mystery.tasks.map(()=>({ hints:0, gaveUp:false, timeSpent:0 }));
   state.timerVisible = true;
   try { localStorage.removeItem(RESULT_KEY); } catch(e){}
-  $("#board-name").textContent = state.mystery.name;
+  $("#board-name").textContent = hudName(state.mystery.name); $("#board-name").title = state.mystery.name;
   $("#board-timer").textContent = fmtT(0); $("#board-timer").classList.remove("hidden-time");
   buildBoard();
   show("board");
@@ -343,8 +345,8 @@ function makeBriefCard(){
   el.className="evid evid--brief evid--doc"; el.dataset.idx="brief"; el.style.setProperty("--rot", jrot(0)+"deg");
   el.innerHTML = `${pinHTML()}<span class="evid__tab">${L("Saksoversikt","Case file")}</span>
     <div class="evid__body paper">
-      <div class="case-stamp">${L("Fortrolig","Classified","Fortruleg")}</div>
       <div class="dochead"><b>${L("POLITIET","POLICE")}</b><span>${L("SAKSMAPPE","CASE FILE")}</span></div>
+      <div class="case-stamp">${L("Fortrolig","Classified","Fortruleg")}</div>
       <div class="evid__label">${L("Brifing","Briefing")}</div>
       <div class="evid__q">${esc(briefText)}</div>
       <button class="brief-start" id="btn-brief-start">${L("Start etterforskningen","Start the investigation","Start etterforskinga")} ▸</button>
@@ -387,7 +389,7 @@ function makeTaskCard(task, i){
 }
 
 function kwNoteText(){ return L("💡 Stikkord holder, du trenger ikke skrive hele setninger.","💡 Keywords are enough, no need for full sentences.","💡 Stikkord held, du treng ikkje skrive heile setningar."); }
-function answerHTML(kw, hint){ const note = hint ? `📝 ${esc(hint)}` : (kw?kwNoteText():""); return `<div class="answer-area"><div class="answer-row"><textarea class="answer-input" rows="3" enterkeyhint="send" autocomplete="off" autocapitalize="sentences" spellcheck="false" placeholder="${L("Svaret…","The answer…","Svaret…")}" aria-label="${L("Svar","Answer","Svar")}"></textarea><button class="answer-submit">${L("Svar","Answer","Svar")}</button></div><div class="kw-note js-note">${note}</div><div class="err"></div><div class="toolrow"><button class="tool tool--hint">${L("Vis hint (−5 min)","Show hint (−5 min)","Vis hint (−5 min)")}</button><button class="tool tool--giveup" style="display:none;">${L("Gi opp","Give up","Gje opp")}</button></div></div>`; }
+function answerHTML(kw, hint){ const note = hint ? `📝 ${esc(hint)}` : (kw?kwNoteText():""); return `<div class="answer-area"><div class="answer-row"><textarea class="answer-input" rows="3" enterkeyhint="send" autocomplete="off" autocapitalize="sentences" spellcheck="false" placeholder="${L("Svaret…","The answer…","Svaret…")}" aria-label="${L("Svar","Answer","Svar")}"></textarea><button class="answer-submit">${L("Svar","Answer","Svar")}</button></div><div class="err" role="status" aria-live="polite"></div><div class="kw-note js-note">${note}</div><div class="toolrow"><button class="tool tool--hint">${L("Vis hint (−5 min)","Show hint (−5 min)","Vis hint (−5 min)")}</button><button class="tool tool--giveup" style="display:none;">${L("Gi opp","Give up","Gje opp")}</button></div></div>`; }
 function solvedAnswerHTML(){ return `<div class="solved-answer"><div class="lbl">${L("Deres svar","Your answer","Dykkar svar")}</div><div class="val"></div><div class="explain"></div></div>`; }
 function audioHTML(task){ return `<div class="card-audio"><div class="card-audio__divider"><span>${esc(task.audio.divider||L("Bevis","Evidence"))}</span></div><button class="audio-btn"><span class="ico">✦</span><span class="lbl">${esc(task.audio.label||L("Hør brevet","Hear the letter"))}</span></button></div>`; }
 function imagesHTML(task){
@@ -418,7 +420,7 @@ function lockHTML(cl){
       ${cl.prompt?`<div class="codelock__prompt">${esc(cl.prompt)}</div>`:""}
       ${dots}
       ${keypad}
-      <div class="codelock__err"></div>
+      <div class="codelock__err" role="status" aria-live="polite"></div>
       ${cl.lockedNote?`<div class="codelock__note">${esc(cl.lockedNote)}</div>`:""}
       ${toolrow}
     </div>
@@ -468,6 +470,7 @@ function wireLock(el, task, i){
         dotsWrap.classList.remove("wrong"); void dotsWrap.offsetWidth; dotsWrap.classList.add("wrong");
         err.textContent = cl.errorText || L("Feil kode.","Wrong code.","Feil kode.");
         if(giveupBtn) giveupBtn.style.display="";
+        if(!state.flying) cameraTo(camForCard(el, giveupBtn || err), reduceMotion?0:260);   // feilmelding og «Gi opp» skal ikke havne under skjermkanten
         setTimeout(()=>{ buf=""; renderDots(); dotsWrap.classList.remove("wrong"); }, 450);
       }
     }
@@ -845,13 +848,18 @@ function cameraTo(t, dur, cb){
   function frame(now){ const k=Math.min(1,(now-t0)/dur), e=easeIO(k); cam.x=s0.x+(t.x-s0.x)*e; cam.y=s0.y+(t.y-s0.y)*e; cam.s=s0.s+(t.s-s0.s)*e; applyCam(); if(k<1) camRAF=requestAnimationFrame(frame); else { camRAF=null; cb&&cb(); } }
   camRAF=requestAnimationFrame(frame);
 }
+// Et kort med kodelås er ofte høyere enn skjermen: rull akkurat så langt at hele tastaturet synes
+function showLock(card){
+  const lock = card && card.querySelector(".codelock:not(.is-open) .codelock__keypad");
+  if(lock) cameraTo(camForCard(card, lock.closest(".codelock")), reduceMotion?0:380);
+}
 let flySkip = null;   // satt mens kameraet flyr til neste bevis: et trykk på tavlen hopper rett frem
 function advanceCamera(idx){
   const card = $(`.evid[data-idx="${idx===0?'brief':idx}"]`); if(!card) return;
-  if(reduceMotion){ drawStrings(); cameraTo(camForCard(card),0); focusActive(); return; }
+  if(reduceMotion){ drawStrings(); cameraTo(camForCard(card),0); showLock(card); focusActive(); return; }
   state.flying=true; $("#hud").classList.add("hud--dim");
   let landTimer=null;
-  const done = ()=>{ flySkip=null; state.flying=false; $("#hud").classList.remove("hud--dim"); focusActive(); };
+  const done = ()=>{ flySkip=null; state.flying=false; $("#hud").classList.remove("hud--dim"); showLock(card); focusActive(); };
   flySkip = ()=>{ clearTimeout(landTimer); stopCam(); drawStrings(); setCam(camForCard(card)); applyCam(); done(); };
   cameraTo(camForOverview(), 720, ()=>{
     animateStringTo(idx);
@@ -1001,7 +1009,7 @@ async function showResult(rec){
   entries.sort((a,b)=>(a.totalTime||a.time)-(b.totalTime||b.time));
   renderTidstavle(entries, rec.totalTime);
   $("#tid-sub").textContent = state.mystery.name;
-  state.currentRating=0; $("#fb").style.display = rec.fbSent ? "none" : ""; $("#fb-thanks").style.display = rec.fbSent ? "block" : "none"; $("#fb-text").value=""; $$("#fb-stars span").forEach(s=>s.classList.remove("on"));
+  state.currentRating=0; $("#fb").style.display = rec.fbSent ? "none" : ""; $("#fb-thanks").style.display = rec.fbSent ? "block" : "none"; $("#fb-text").value=""; $$("#fb-stars [data-v]").forEach(s=>{ s.classList.remove("on"); s.setAttribute("aria-pressed","false"); s.setAttribute("aria-label", L(`${s.dataset.v} av 5 stjerner`,`${s.dataset.v} of 5 stars`,`${s.dataset.v} av 5 stjerner`)); }); $("#fb-stars").setAttribute("aria-label", L("Vurdering","Rating","Vurdering"));
   // kompakt resultatbevis: lag og dato over tiden, så et skjermbilde av toppen er nok
   const d = new Date(rec.ts || Date.now());
   $("#final-team").textContent = `${rec.teamName || ""} · ${d.toLocaleDateString(EN ? "en-GB" : "nb-NO", { day:"numeric", month:"long", year:"numeric" })}`;
@@ -1039,7 +1047,7 @@ function restoreResult(rec){
   state.mysteryId=rec.mysteryId; state.teamName=rec.teamName; state.players=rec.players||0; state.mystery=getMystery(m);
   setLangFor(rec.mysteryId); applyChrome();
   state.started=true; state.currentTask=state.mystery.tasks.length-1; state.solved = Array.isArray(rec.solved) ? rec.solved : [];
-  $("#board-name").textContent = state.mystery.name;
+  $("#board-name").textContent = hudName(state.mystery.name); $("#board-name").title = state.mystery.name;
   $("#board-timer").textContent = fmtT(rec.totalTime); $("#board-timer").classList.remove("hidden-time");
   buildBoard();
   state.mystery.tasks.forEach((t,i)=>{ const c=$(`.evid[data-idx="${i+1}"]`); if(c) fillSolved(c, t, state.solved[i] || { a:"", g:false }); });
@@ -1069,8 +1077,8 @@ function renderTidstavle(entries, myTotal){
 }
 
 /* feedback */
-$$("#fb-stars span").forEach(star=>{
-  star.addEventListener("click", function(){ state.currentRating = +this.dataset.v; $$("#fb-stars span").forEach(s=> s.classList.toggle("on", +s.dataset.v <= state.currentRating)); });
+$$("#fb-stars [data-v]").forEach(star=>{
+  star.addEventListener("click", function(){ state.currentRating = +this.dataset.v; $$("#fb-stars [data-v]").forEach(s=>{ s.classList.toggle("on", +s.dataset.v <= state.currentRating); s.setAttribute("aria-pressed", String(+s.dataset.v === state.currentRating)); }); });
 });
 $("#fb-submit").addEventListener("click", async ()=>{
   if(!state.currentRating){ await showAlert(L("Velg en stjernerangering først.","Pick a star rating first."),L("MANGLER STJERNER","MISSING STARS")); return; }
@@ -1408,7 +1416,7 @@ function resumeBoard(sess){
   state.taskStartTime = sess.taskStartTime || Date.now();
   state.solved = Array.isArray(sess.solved) ? sess.solved.slice() : [];
   state.followUpPart1 = sess.followUpPart1 || null;
-  $("#board-name").textContent = state.mystery.name;
+  $("#board-name").textContent = hudName(state.mystery.name); $("#board-name").title = state.mystery.name;
   buildBoard();
   for(let t=0;t<state.currentTask;t++){
     const c=$(`.evid[data-idx="${t+1}"]`), task=state.mystery.tasks[t]; if(!c) continue;
