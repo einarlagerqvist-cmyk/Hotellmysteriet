@@ -2101,7 +2101,8 @@ const SessionStore = {
             currentTask: state.currentTask, hintsUsed: state.hintsUsed, gaveUpCount: state.gaveUpCount,
             timerVisible: state.timerVisible, taskStats: state.taskStats, taskStartTime: state.taskStartTime,
             unlockedLocks: state.unlockedLocks || [],
-            solved: state.solved || [], followUpPart1: state.followUpPart1 || null
+            solved: state.solved || [], followUpPart1: state.followUpPart1 || null,
+            finishedAt: state.finishedAt || null
         };
         localStorage.setItem(SESSION_KEY, JSON.stringify(data));
     },

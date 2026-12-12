@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600&family=Special+Elite&family=Caveat:wght@600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20261212a">
+<link rel="stylesheet" href="style.css?v=20261212b">
 </head>
 <body>
 <div class="app">
@@ -151,7 +151,7 @@
 </div>
 
 <!-- Real data + logic (CONFIG, UI_TEXT, Storage, scoring) — verbatim copy of script.js, init() neutralised -->
-<script src="script.js?v=20261212a"></script>
+<script src="script.js?v=20261212b"></script>
 
 <!-- Evidence Board view layer (reuses the globals above; declares nothing that collides) -->
 <script>
@@ -259,7 +259,7 @@ function enterBoard(){
   setLangFor(state.mysteryId); applyChrome();
   state.started = false; state.elapsed = 0; state.currentTask = 0;
   state.hintsUsed = 0; state.gaveUpCount = 0; state.followUpMode = false;
-  state.unlockedLocks = []; state.solved = []; state.followUpPart1 = null;
+  state.unlockedLocks = []; state.solved = []; state.followUpPart1 = null; state.finishedAt = null; state.holdEl = null;
   state.taskStats = state.mystery.tasks.map(()=>({ hints:0, gaveUp:false, timeSpent:0 }));
   state.timerVisible = true;
   try { localStorage.removeItem(RESULT_KEY); } catch(e){}
@@ -597,12 +597,48 @@ function solveCard(el, task, i, shownAnswer, gaveUp, usedFollowUp){
   state.solved[i] = rec; state.followUpPart1 = null;
   fillSolved(el, task, rec);
 
-  const advanceDelay = gaveUp ? 3400 : 360;   // give-up reveal (+ explanation) needs real reading time before the camera pans away
+  // Kodelås og seriemordsaker har allerede sin egen «Neste»-knapp, så de går rett videre som før.
+  const skipHold = !gaveUp && (task.codeLock || task.type==="serial-murder");
   const isLast = state.currentTask === state.mystery.tasks.length - 1;
-  if(isLast){ updateProgress(); layoutBoard(); setCam(camForCard(el, $(".solved-answer", el))); applyCam(); cameraTo(camForOverview(), reduceMotion?0:900); setTimeout(finishGame, reduceMotion?150:(gaveUp?3400:1300)); return; }
-  state.currentTask++; state.taskStartTime = Date.now(); SessionStore.save();
-  applyStates(); layoutBoard(); setCam(camForCard(el, $(".solved-answer", el))); applyCam(); updateProgress();   // recentre on the just-solved card so the reflow doesn't jump
-  setTimeout(()=> advanceCamera(state.currentTask+1), advanceDelay);
+  if(isLast){
+    state.finishedAt = Date.now();   // tiden stopper når siste bevis er løst, ikke når laget har lest ferdig
+    clearInterval(state.timerInterval); if(state.timerVisible) $("#board-timer").textContent = fmtT(state.finishedAt - state.startTime);
+    SessionStore.save(); updateProgress();
+    if(skipHold){ layoutBoard(); setCam(camForCard(el, $(".solved-answer", el))); applyCam(); concludeGame(1300); return; }
+    holdOnSolved(el, true); return;
+  }
+  state.currentTask++; SessionStore.save();
+  if(skipHold){
+    state.taskStartTime = Date.now();
+    applyStates(); layoutBoard(); setCam(camForCard(el, $(".solved-answer", el))); applyCam(); updateProgress();   // recentre on the just-solved card so the reflow doesn't jump
+    setTimeout(()=> advanceCamera(state.currentTask+1), 360);
+    return;
+  }
+  holdOnSolved(el, false);   // neste kort forblir forseglet til laget trykker «Neste bevis»
+}
+
+/* Etter et løst bevis: kortet blir stående med stempel, svaret og forklaringen til laget trykker videre. */
+function holdOnSolved(el, isLast){
+  const box = el.querySelector(".solved-answer");
+  const btn = document.createElement("button"); btn.type="button"; btn.className="solved-next";
+  btn.textContent = (isLast ? L("Se konklusjonen","See the conclusion","Sjå konklusjonen") : L("Neste bevis","Next clue","Neste bevis")) + " ▸";
+  (box || el.querySelector(".reveal")).appendChild(btn);
+  state.holdEl = el;
+  btn.addEventListener("click", ()=>{
+    btn.remove(); state.holdEl = null;
+    if(isLast){ concludeGame(900); return; }
+    state.taskStartTime = Date.now(); SessionStore.save();
+    applyStates(); updateProgress(); layoutBoard();
+    advanceCamera(state.currentTask+1);
+  }, { once:true });
+  layoutBoard(); setCam(camForCard(el, $(".solved-answer", el) || btn)); applyCam();   // reflow uten hopp
+  cameraTo(camForCard(el, btn), reduceMotion?0:420, ()=>{ if(finePointer) btn.focus({preventScroll:true}); });
+  // et belønningsbilde gjør kortet høyere når det er lastet: juster så knappen fortsatt er på skjermen
+  $$("img", el).forEach(img=>{ if(!img.complete) img.addEventListener("load", ()=>{ if(state.holdEl===el){ layoutBoard(); cameraTo(camForCard(el, btn), reduceMotion?0:300); } }, { once:true }); });
+}
+function concludeGame(delay){
+  cameraTo(camForOverview(), reduceMotion?0:900);
+  setTimeout(finishGame, reduceMotion?150:delay);
 }
 
 /* ---- serial-murder (Fengselshotellet): compact case folders + a focused modal sheet ---- */
@@ -794,19 +830,26 @@ function cameraTo(t, dur, cb){
   function frame(now){ const k=Math.min(1,(now-t0)/dur), e=easeIO(k); cam.x=s0.x+(t.x-s0.x)*e; cam.y=s0.y+(t.y-s0.y)*e; cam.s=s0.s+(t.s-s0.s)*e; applyCam(); if(k<1) camRAF=requestAnimationFrame(frame); else { camRAF=null; cb&&cb(); } }
   camRAF=requestAnimationFrame(frame);
 }
+let flySkip = null;   // satt mens kameraet flyr til neste bevis: et trykk på tavlen hopper rett frem
 function advanceCamera(idx){
   const card = $(`.evid[data-idx="${idx===0?'brief':idx}"]`); if(!card) return;
-  if(reduceMotion){ cameraTo(camForCard(card),0); focusActive(); return; }
+  if(reduceMotion){ drawStrings(); cameraTo(camForCard(card),0); focusActive(); return; }
   state.flying=true; $("#hud").classList.add("hud--dim");
+  let landTimer=null;
+  const done = ()=>{ flySkip=null; state.flying=false; $("#hud").classList.remove("hud--dim"); focusActive(); };
+  flySkip = ()=>{ clearTimeout(landTimer); stopCam(); drawStrings(); setCam(camForCard(card)); applyCam(); done(); };
   cameraTo(camForOverview(), 720, ()=>{
     animateStringTo(idx);
-    setTimeout(()=> cameraTo(camForCard(card), 840, ()=>{ state.flying=false; $("#hud").classList.remove("hud--dim"); focusActive(); }), 340);
+    landTimer = setTimeout(()=> cameraTo(camForCard(card), 840, done), 340);
   });
 }
+let skipClickUntil = 0;
+$("#viewport").addEventListener("pointerdown", e=>{ if(state.flying && flySkip){ e.preventDefault(); skipClickUntil = Date.now()+500; flySkip(); } }, true);
+$("#viewport").addEventListener("click", e=>{ if(Date.now() < skipClickUntil){ e.stopPropagation(); e.preventDefault(); skipClickUntil = 0; } }, true);   // hopp-trykket skal ikke også trykke på noe på kortet
 function focusActive(){ if(!finePointer) return; const inp=$(`.evid[data-idx="${activeIdx()}"] .answer-input`); if(inp && !inp.disabled) inp.focus({preventScroll:true}); }
 
 /* ---- free look: drag to pan, pinch (or ctrl+wheel) to zoom, one button back ---- */
-function activeCard(){ const i=activeIdx(); return $(`.evid[data-idx="${i===0?'brief':i}"]`); }
+function activeCard(){ if(state.holdEl) return state.holdEl; const i=activeIdx(); return $(`.evid[data-idx="${i===0?'brief':i}"]`); }   // mens et løst kort holdes, er det «oppgaven» man vender tilbake til
 function showHome(on){
   const b=$("#btn-board-home"); if(!b) return;
   if(on) b.textContent="↩ "+L("Tilbake til oppgaven","Back to the clue","Tilbake til oppgåva");
@@ -920,7 +963,7 @@ function animateStringTo(idx){ drawStrings(); const seg=$("#strings").querySelec
 async function finishGame(){
   clearInterval(state.timerInterval);
   SessionStore.clear();
-  state.elapsed = Date.now() - state.startTime;
+  state.elapsed = (state.finishedAt || Date.now()) - state.startTime;
   const penalty = state.hintsUsed*CONFIG.penaltyPerHint + state.gaveUpCount*CONFIG.penaltyPerGiveUp;
   const totalTime = state.elapsed + penalty;
   const entry = { team:state.teamName, ...(state.players ? { players:state.players } : {}), time:state.elapsed, hints:state.hintsUsed, gaveUp:state.gaveUpCount, penalty, totalTime, date:new Date().toISOString().split("T")[0], taskStats:state.taskStats };
@@ -937,8 +980,8 @@ async function showResult(rec){
   if(rec.gaveUpCount>0) parts.push(`${rec.gaveUpCount} ${L("gitt opp","given up")}`);
   $("#final-detail").textContent = parts.length ? `${fmtT(rec.elapsed)} + ${L("straff","penalty")} (${parts.join(" · ")})` : L("Ingen hint brukt","No hints used");
   $("#final-message").textContent = state.mystery.finalMessage || "";
-  const lastTask = state.mystery.tasks[state.mystery.tasks.length-1];
-  $("#final-reward").innerHTML = (lastTask && lastTask.reward && lastTask.reward.image) ? `<img src="${lastTask.reward.image}" alt="${esc(lastTask.reward.alt||'')}">` : "";
+  // alle belønninger (f.eks. rabattkuponger) samles her, ikke bare den fra siste bevis
+  $("#final-reward").innerHTML = state.mystery.tasks.filter(t=> t.reward && t.reward.image).map(t=> `<img src="${t.reward.image}" alt="${esc(t.reward.alt||'')}">`).join("");
   let entries=[]; try { entries = onlyTodayForHafslund(rec.mysteryId, await Storage.getEntries(rec.mysteryId)); } catch(e){ entries=[]; }
   entries.sort((a,b)=>(a.totalTime||a.time)-(b.totalTime||b.time));
   renderTidstavle(entries, rec.totalTime);
@@ -1016,7 +1059,7 @@ $("#board-timer").addEventListener("click", ()=>{
 
 let resizeRAF;
 addEventListener("resize", ()=>{ cancelAnimationFrame(resizeRAF); resizeRAF=requestAnimationFrame(()=>{
-  if(state.mystery && $("#screen-board").classList.contains("is-active")){ layoutBoard(); const c=activeCard(); if(c){ cameraTo(camForCard(c, kbInput ? $(".answer-area", c) : null),0); if(kbInput) liftForKeyboard(); } }
+  if(state.mystery && $("#screen-board").classList.contains("is-active")){ layoutBoard(); const c=activeCard(); if(c){ cameraTo(camForCard(c, state.holdEl ? $(".solved-next", c) : kbInput ? $(".answer-area", c) : null),0); if(kbInput) liftForKeyboard(); } }
 }); });
 
 /* keep the answer field above the mobile keyboard */
@@ -1330,6 +1373,19 @@ function resumeBoard(sess){
   }
   const fu = state.followUpPart1;
   if(fu && fu.i===state.currentTask){ const c=$(`.evid[data-idx="${fu.i+1}"]`); if(c && c._enterFollowUp) c._enterFollowUp(fu.a); }
+  // siste bevis var løst, men laget hadde ikke trykket «Se konklusjonen»: tiden står fortsatt stille
+  state.finishedAt = sess.finishedAt || null; state.holdEl = null;
+  const lastIdx = state.mystery.tasks.length-1;
+  if(state.finishedAt && state.currentTask===lastIdx && state.solved[lastIdx]){
+    const c=$(`.evid[data-idx="${lastIdx+1}"]`);
+    if(c){
+      fillSolved(c, state.mystery.tasks[lastIdx], state.solved[lastIdx]);
+      $("#board-timer").textContent = fmtT(state.finishedAt - state.startTime);
+      show("board"); applyStates(); updateProgress();
+      requestAnimationFrame(()=> holdOnSolved(c, true));
+      return;
+    }
+  }
   show("board"); startTimer(); applyStates(); updateProgress();
   requestAnimationFrame(()=>{ layoutBoard(); const c=$(`.evid[data-idx="${state.currentTask+1}"]`); if(c){ setCam(camForCard(c)); applyCam(); } });
 }
