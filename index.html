@@ -597,7 +597,11 @@ function wireCard(el, task, i){
     } else {
       input.classList.remove("right"); input.classList.add("wrong");
       err.textContent = L("Feil svar. Prøv igjen.","Wrong answer. Try again.");
+      const firstMiss = giveup.style.display==="none";
       giveup.style.display=""; setTimeout(()=>input.classList.remove("wrong"),450);
+      // På lange oppgaver ligger feltet og feilmeldingen under skjermkanten: flytt kameraet så laget ser at svaret var feil
+      if(firstMiss) layoutBoard();
+      cameraTo(camForCard(el, $(".answer-area", el)), reduceMotion?0:320);
     }
   }
   submit.addEventListener("click", attempt);
