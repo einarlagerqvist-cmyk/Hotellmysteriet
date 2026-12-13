@@ -22,7 +22,8 @@
       "radata/**",
       "scripts/**",
       "tmp_portretter/**",
-      "audio/fleischers/lines/**"
+      "audio/fleischers/lines/**",
+      "evidence-board.html"
     ],
     "headers": [
       { "source": "/", "headers": [ { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" } ] },

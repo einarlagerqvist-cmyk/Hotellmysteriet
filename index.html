@@ -7,8 +7,8 @@
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600&family=Special+Elite&family=Caveat:wght@600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20261213b">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Special+Elite&family=Caveat:wght@600;700&display=swap">
+<link rel="stylesheet" href="style.css?v=20261213c">
 </head>
 <body>
 <div class="app">
@@ -55,7 +55,7 @@
       <div class="hud" id="hud">
         <button class="hud__back" id="btn-board-back">◂ Gå ut</button>
         <div class="hud__title"><div class="hud__name" id="board-name"></div><div class="hud__progress" id="board-progress"></div></div>
-        <div class="hud__timer" id="board-timer" title="Skjul/vis tid">00:00:00</div>
+        <button type="button" class="hud__timer" id="board-timer" aria-label="Skjul tiden">00:00:00</button>
       </div>
       <div class="viewport" id="viewport"><div class="world" id="world"><svg class="strings" id="strings" aria-hidden="true"></svg></div></div>
       <button type="button" class="board__home" id="btn-board-home" hidden></button>
@@ -83,14 +83,15 @@
       <div class="fb" id="fb">
         <div class="fb__h" id="fb-h">Hva syntes dere om mysteriet?</div>
         <div class="fb__stars" id="fb-stars" role="group" aria-label="Vurdering"><button type="button" data-v="1" aria-label="1 av 5 stjerner" aria-pressed="false">★</button><button type="button" data-v="2" aria-label="2 av 5 stjerner" aria-pressed="false">★</button><button type="button" data-v="3" aria-label="3 av 5 stjerner" aria-pressed="false">★</button><button type="button" data-v="4" aria-label="4 av 5 stjerner" aria-pressed="false">★</button><button type="button" data-v="5" aria-label="5 av 5 stjerner" aria-pressed="false">★</button></div>
-        <textarea class="fb__text" id="fb-text" placeholder="Hva kunne blitt bedre? (valgfritt)"></textarea>
+        <label class="fb__lbl" id="fb-lbl" for="fb-text">Hva kunne blitt bedre?</label>
+        <textarea class="fb__text" id="fb-text" placeholder="Valgfritt"></textarea>
         <button class="fb__submit" id="fb-submit">Send tilbakemelding</button>
       </div>
       <div class="fb__thanks" id="fb-thanks" style="display:none;">Takk for tilbakemeldingen!</div>
       <button class="verdict__back" id="btn-win-back">Tilbake til arkivet</button>
     </div></div>
 
-    <div class="case-sheet" id="case-sheet"><div class="case-sheet__card">
+    <div class="case-sheet" id="case-sheet"><div class="case-sheet__card" role="dialog" aria-modal="true" aria-labelledby="cs-label">
       <button class="case-sheet__close" id="cs-close" aria-label="Lukk">✕</button>
       <div class="case-sheet__label" id="cs-label"></div>
       <div class="case-sheet__prompt" id="cs-prompt"></div>
@@ -109,7 +110,7 @@
       <div class="lb__filter" id="lb-filter"></div>
       <div class="lb-card"><div id="lb-list" class="tid-list"></div></div>
       <div class="admin-box" id="admin-box" style="display:none;">
-        <h3>Admin</h3><p>Slett enkeltlag fra valgt sak, åpne dashboardet, eller slett alle data.</p>
+        <h2 class="admin-box__h">Admin</h2><p>Slett enkeltlag fra valgt sak, åpne dashboardet, eller slett alle data.</p>
         <div id="admin-entries"></div>
         <button class="btn-primary" id="btn-open-dash" style="margin-top:14px;">Åpne dashboard</button>
         <button class="btn-primary admin-danger" id="btn-clear-all" style="margin-top:10px;">Slett absolutt ALLE data</button>
@@ -134,6 +135,7 @@
           <section class="panel"><h2 class="panel__h">Saksstatistikk</h2><div id="dash-cases" class="ctable"></div></section>
         </div>
         <div class="dash__col">
+          <section class="panel dash-qr" id="dash-qr" hidden><span id="dash-qr-slot"></span><div><h2 class="panel__h" id="dash-qr-h">Spill selv</h2><p class="dash-qr__txt" id="dash-qr-txt"></p></div></section>
           <section class="panel"><h2 class="panel__h">Hurtigste lag</h2><ol id="dash-leaders" class="leaders"></ol></section>
           <section class="panel"><h2 class="panel__h">Vitneutsagn</h2><div id="dash-feedback" class="feedback"></div></section>
         </div>
@@ -157,7 +159,7 @@
 </div>
 
 <!-- Real data + logic (CONFIG, UI_TEXT, Storage, scoring) — verbatim copy of script.js, init() neutralised -->
-<script src="script.js?v=20261213s"></script>
+<script src="script.js?v=20261213t"></script>
 
 <!-- Evidence Board view layer (reuses the globals above; declares nothing that collides) -->
 <script>
@@ -193,7 +195,7 @@ state.solved = []; state.followUpPart1 = null;          // per-oppgave svar + p�
 const RESULT_KEY = "hotellmysteriet_result";           // ferdig resultat, så en omlasting ikke mister tid og plass
 const RESULT_TTL = 6*3600*1000, SESSION_TTL = 8*3600*1000;
 const audioStops = new Set();                           // alle lydkort på tavlen, så alt kan stoppes samtidig
-function stopAllAudio(){ audioStops.forEach(stop=>stop()); }
+function stopAllAudio(except){ audioStops.forEach(stop=>{ if(stop!==except) stop(); }); }
 
 function show(id){ $$(".screen").forEach(s=>s.classList.toggle("is-active", s.id==="screen-"+id)); }
 function activeIdx(){ return state.started ? state.currentTask+1 : 0; }
@@ -387,7 +389,7 @@ function makeTaskCard(task, i){
   const lock = task.codeLock ? lockHTML(task.codeLock) : "";
   let inner;
   if(style==="photo"){
-    inner = `<div class="evid__pad"><div class="evid__photo"${state.mystery.boardArt && state.mystery.boardArt.cardPhoto ? ` style="background-image:linear-gradient(0deg,rgba(0,0,0,.55),transparent 35%),url('${state.mystery.boardArt.cardPhoto}');filter:sepia(.35)"` : ""}>${L("Bevisfoto","Evidence photo")} · ${cardNo}</div><div class="evid__label">${label}</div>${q}${imgs}${audio}${lock}${interactive}</div><div class="evid__caption">${esc(caption)}</div>`;
+    inner = `<div class="evid__pad"><div class="evid__photo"${state.mystery.boardArt && state.mystery.boardArt.cardPhoto ? ` style="background-image:linear-gradient(0deg,rgba(0,0,0,.55),transparent 35%),url('${state.mystery.boardArt.cardPhoto}');filter:sepia(.35)"` : ` data-decor="1"`} aria-hidden="true"></div><div class="evid__label">${label}</div>${q}${imgs}${audio}${lock}${interactive}</div><div class="evid__caption">${esc(caption)}</div>`;
   } else if(style==="note"){
     inner = `<div class="evid__label">${label}</div>${q}${imgs}${audio}${lock}${interactive}`;
   } else {
@@ -437,7 +439,7 @@ function lockHTML(cl){
   const keypad = `<div class="codelock__keypad">${digits}<span class="codelock__key codelock__key--blank" aria-hidden="true"></span><button type="button" class="codelock__key" data-k="0">0</button><button type="button" class="codelock__key codelock__key--back" data-k="back" aria-label="${L("Slett","Backspace","Slett")}">⌫</button></div>`;
   const toolrow = `<div class="toolrow"><button type="button" class="tool tool--hint">${hintLbl()}</button><button type="button" class="tool tool--giveup" style="display:none;">${giveupLbl()}</button></div>`;
   return `<div class="codelock">
-    <div class="codelock__head"><span class="codelock__icon" aria-hidden="true">⌧</span><span class="codelock__label">${esc(cl.label||L("Låst bevis","Locked evidence","Låst bevis"))}</span></div>
+    <div class="codelock__head"><svg class="codelock__icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.2" fill="currentColor"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span class="codelock__label">${esc(cl.label||L("Låst bevis","Locked evidence","Låst bevis"))}</span></div>
     <div class="codelock__shut">
       ${cl.prompt?`<div class="codelock__prompt">${esc(cl.prompt)}</div>`:""}
       ${dots}
@@ -700,10 +702,19 @@ function openCase(c, folder, ctx){
   $("#cs-hintbtn").style.display = c.hint ? "" : "none";
   $("#cs-giveup").innerHTML = giveupLbl();
   $("#cs-check").textContent = L("Sjekk","Check","Sjekk");
-  $("#case-sheet").classList.add("open");
+  curCase.opener = folder; curCase.bg = [...$("#case-sheet").parentElement.children].filter(x=>x!==$("#case-sheet") && !x.inert); curCase.bg.forEach(x=>x.inert=true); $("#case-sheet").classList.add("open");
+  if(!finePointer) setTimeout(()=>$("#cs-close").focus(), 120);
   if(finePointer) setTimeout(()=>inp.focus(), 120);
 }
-function closeCase(){ $("#case-sheet").classList.remove("open"); curCase=null; }
+function closeCase(){ const back = curCase && curCase.opener; $("#case-sheet").classList.remove("open"); if(curCase && curCase.bg) curCase.bg.forEach(x=>x.inert=false); curCase=null; if(back && back.isConnected) back.focus({preventScroll:true}); }
+document.addEventListener("keydown", e=>{
+  const sheet=$("#case-sheet"); if(!sheet.classList.contains("open") || $("#hm-modal").classList.contains("is-open")) return;
+  if(e.key==="Escape"){ closeCase(); return; }
+  if(e.key!=="Tab") return;
+  const f=[...sheet.querySelectorAll("button,input")].filter(x=>x.offsetParent && !x.disabled); if(!f.length) return;
+  const first=f[0], last=f[f.length-1];
+  if(e.shiftKey && document.activeElement===first){ e.preventDefault(); last.focus(); } else if(!e.shiftKey && document.activeElement===last){ e.preventDefault(); first.focus(); }
+});
 // A non-murder case answered as suicide is a correct call, not a wrong one. Negations ("ikke selvmord") don't count.
 function isSuicideAnswer(v){
   v = v.toLowerCase();
@@ -769,12 +780,15 @@ function wireAudio(el, task){
   const btn = $(".audio-btn", el), lbl = $(".lbl", btn);
   const baseLabel = task.audio.label || L("Hør brevet","Hear the letter");
   let ambient=null, letter=null, fade=null;
-  function stop(){ if(letter){letter.pause();letter=null;} if(fade){clearInterval(fade);fade=null;} if(ambient){ambient.pause();ambient=null;} btn.classList.remove("playing"); lbl.textContent=baseLabel; }
+  function stop(){ if(letter){letter.pause();letter=null;} if(fade){clearInterval(fade);fade=null;} if(ambient){ambient.pause();ambient=null;} btn.classList.remove("playing","paused"); lbl.textContent=baseLabel; btn.removeAttribute("aria-pressed"); }
+  function pause(){ if(letter) letter.pause(); if(ambient) ambient.pause(); btn.classList.remove("playing"); btn.classList.add("paused"); lbl.textContent=L("Fortsett lyden","Resume","Hald fram med lyden"); btn.setAttribute("aria-pressed","false"); }
+  function resume(){ stopAllAudio(stop); if(letter) letter.play().catch(()=>{}); if(ambient) ambient.play().catch(()=>{}); btn.classList.remove("paused"); btn.classList.add("playing"); lbl.textContent=L("Pause","Pause","Pause"); btn.setAttribute("aria-pressed","true"); }
   audioStops.add(stop);
   btn.addEventListener("click", ()=>{
-    if(btn.classList.contains("playing")){ stop(); return; }
+    if(btn.classList.contains("playing")){ pause(); return; }
+    if(btn.classList.contains("paused") && letter){ resume(); return; }
     stopAllAudio();   // bare ett lydkort om gangen
-    btn.classList.add("playing"); lbl.textContent = task.audio.playingLabel || L("Spiller…","Playing…");
+    btn.classList.add("playing"); lbl.textContent = L("Pause","Pause","Pause"); btn.setAttribute("aria-pressed","true");
     if(task.audio.ambient){ ambient=new Audio(task.audio.ambient); ambient.loop=true; ambient.volume=.6; ambient.play().catch(()=>ambient=null); }
     letter=new Audio(task.audio.src); letter.volume=1; letter.play().catch(()=>{ letter=null; stop(); });
     if(letter) letter.addEventListener("ended", ()=>{ const sv=ambient?ambient.volume:0; let st=0; fade=setInterval(()=>{ st++; if(ambient && ambient.volume>0.03){ ambient.volume=Math.max(0,sv-st*0.05); } else { if(ambient){ambient.pause();ambient=null;} clearInterval(fade); fade=null; } },80); btn.classList.remove("playing"); lbl.textContent=baseLabel; letter=null; });
@@ -1128,7 +1142,8 @@ $("#board-timer").addEventListener("click", ()=>{
   state.timerVisible = !state.timerVisible;
   const el=$("#board-timer");
   if(state.timerVisible){ el.classList.remove("hidden-time"); el.textContent=fmtT(state.elapsed); }
-  else { el.classList.add("hidden-time"); el.textContent=L("skjult","hidden"); }
+  else { el.classList.add("hidden-time"); el.textContent=L("Vis tid","Show time","Vis tid"); }
+  el.setAttribute("aria-label", state.timerVisible ? L("Skjul tiden","Hide the time","Gøym tida") : L("Vis tiden","Show the time","Vis tida"));
 });
 
 let resizeRAF;
@@ -1259,7 +1274,15 @@ async function openDashboard(onlyId, silent){
   const feedbackPanel = $("#dash-feedback").closest(".panel");
   if(feedbackPanel) feedbackPanel.style.display = dm ? "none" : "";
   const colsEl = document.querySelector(".dash__cols");
-  if(colsEl) colsEl.style.gridTemplateColumns = dm ? "1fr" : "";
+  if(colsEl) colsEl.style.gridTemplateColumns = "";
+  // Storskjerm for én sak: stor skrift, dagens lag først og QR-kode til saken
+  $(".dash").classList.toggle("dash--tv", !!dm);
+  $("#dash-qr").hidden = !dm;
+  if(dm){
+    $("#dash-qr-slot").innerHTML = `<img class="dash-qr__img" src="qr/${encodeURIComponent(dm.id)}.svg" alt="${esc(L(`QR-kode til ${getMystery(dm).name}`,`QR code for ${getMystery(dm).name}`))}">`;
+    $("#dash-qr-h").textContent = L("Spill selv","Play yourself");
+    $("#dash-qr-txt").textContent = L("Skann koden med mobilkameraet og start etterforskningen.","Scan the code with your phone camera and start the investigation.");
+  }
   const casesHeading = $("#dash-cases").previousElementSibling;
   if(casesHeading) casesHeading.textContent = dm ? L("Ledertavle","Leaderboard") : L("Saksstatistikk","Case statistics");
   const titleEl = document.querySelector(".dash__title");
@@ -1306,11 +1329,17 @@ async function openDashboard(onlyId, silent){
   $("#dash-bars").innerHTML = playsList.length ? playsList.map(s=>`<div class="bar"><div class="bar__name">${esc(shortName(s.name))}</div><div class="bar__track"><div class="bar__fill" data-w="${Math.round(s.plays/maxN*100)}" style="--c:${s.accent}"></div></div><div class="bar__n">${s.plays}</div></div>`).join("") : `<div class="dash-empty">${L("Ingen spill ennå.","No games yet.")}</div>`;
   // case table (admin, all mysteries) / clean leaderboard (kiosk, single mystery)
   if(dm){
-    const board = times.slice().sort((a,b)=>(a.totalTime||a.time)-(b.totalTime||b.time));
-    $("#dash-cases").innerHTML = board.length ? `<ol class="leaders">${board.map((e,i)=>{
+    const tt = e => e.totalTime||e.time;
+    const board = times.slice().sort((a,b)=>tt(a)-tt(b));
+    const today = new Date().toISOString().slice(0,10);   // samme format som entry.date lagres i
+    const todays = board.filter(e=> e.date && String(e.date).slice(0,10)===today);
+    const list = (rows) => `<ol class="leaders">${rows.map((e,i)=>{
       const cls=["gold","silver","bronze"][i]||"";
-      return `<li><span class="lead__rank ${cls}">${i+1}</span><div class="lead__info"><div class="lead__team">${esc(e.team)}</div></div><span class="lead__time">${fmtT(e.totalTime||e.time)}</span></li>`;
-    }).join("")}</ol>` : `<div class="dash-empty">${L("Ingen tider ennå.","No times yet.")}</div>`;
+      return `<li><span class="lead__rank ${cls}">${i+1}</span><div class="lead__info"><div class="lead__team">${esc(e.team)}</div></div><span class="lead__time">${fmtT(tt(e))}</span></li>`;
+    }).join("")}</ol>`;
+    $("#dash-cases").innerHTML = board.length
+      ? `<h3 class="dash-sub">${L("I dag","Today")}</h3>${todays.length ? list(todays.slice(0,8)) : `<div class="dash-empty">${L("Ingen lag i mål i dag ennå.","No teams have finished today yet.")}</div>`}<h3 class="dash-sub">${L("Beste tider","Best times")}</h3>${list(board.slice(0,10))}`
+      : `<div class="dash-empty">${L("Ingen tider ennå.","No times yet.")}</div>`;
   } else {
     $("#dash-cases").innerHTML = active.length ? active.slice().sort((a,b)=>b.plays-a.plays).map(s=>{
       const avg = s.plays? fmtT(Math.round(s.totalTime/s.plays)).replace(/^00:/,"") : "–";
@@ -1354,14 +1383,14 @@ function applyEnLabels(){
   set("#btn-board-back","◂ Leave");
   set("#verdict-stamp","Solved"); set("#verdict-kicker","Case conclusion"); set("#verdict-title","The case is solved");
   set("#tid-title","Time board"); set("#sol-h","The solution");
-  set("#fb-h","What did you think of the mystery?"); ph("#fb-text","What could be better? (optional)"); set("#fb-submit","Send feedback"); set("#fb-thanks","Thanks for the feedback!");
+  set("#fb-h","What did you think of the mystery?"); set("#fb-lbl","What could be better?"); ph("#fb-text","Optional"); set("#fb-submit","Send feedback"); set("#fb-thanks","Thanks for the feedback!");
   set("#btn-win-back","Back to the archive"); set("#btn-lb-back","◂ Back"); set("#btn-open-dash","Open dashboard"); set("#btn-clear-all","Delete ALL data"); set("#btn-dash-back","◂ Back");
   const lbTitle=document.querySelector("#screen-leaderboard .masthead__title"); if(lbTitle) lbTitle.textContent="Time board";
   const dk=document.querySelector(".dash__kicker"); if(dk) dk.textContent="Police investigation HQ";
   const dt=document.querySelector(".dash__title"); if(dt) dt.textContent="Case overview";
   const heads=["Games per case","Case statistics","Fastest teams","Witness statements"];
   document.querySelectorAll(".panel__h").forEach((h,i)=>{ if(heads[i]) h.textContent=heads[i]; });
-  const ah=document.querySelector("#admin-box h3"); if(ah) ah.textContent="Admin";
+  const ah=document.querySelector("#admin-box h2"); if(ah) ah.textContent="Admin";
   const ap=document.querySelector("#admin-box p"); if(ap) ap.textContent="Delete individual teams, open the dashboard, or wipe all data.";
 }
 /* Per-mystery chrome (entry + board + overlay), translated for the current language (no/en/nn). */
@@ -1382,10 +1411,11 @@ function applyChrome(){
   set("#tid-title", L("Tidstavlen","Time board","Tidstavla"));
   set("#sol-h", L("Løsningen","The solution","Løysinga"));
   set("#fb-h", L("Hva syntes dere om mysteriet?","What did you think of the mystery?","Kva synest de om mysteriet?"));
-  ph("#fb-text", L("Hva kunne blitt bedre? (valgfritt)","What could be better? (optional)","Kva kunne blitt betre? (valfritt)"));
+  set("#fb-lbl", L("Hva kunne blitt bedre?","What could be better?","Kva kunne blitt betre?"));
+  ph("#fb-text", L("Valgfritt","Optional","Valfritt"));
   set("#fb-submit", L("Send tilbakemelding","Send feedback","Send tilbakemelding"));
   set("#fb-thanks", L("Takk for tilbakemeldingen!","Thanks for the feedback!","Takk for tilbakemeldinga!"));
-  set("#btn-win-back", L("Tilbake til arkivet","Back to the archive","Tilbake til arkivet"));
+  set("#btn-win-back", state.preselected ? L("Til startsiden for saken","To the case start page","Til startsida for saka") : L("Tilbake til arkivet","Back to the archive","Tilbake til arkivet"));
 }
 let storageReadyPromise = null;
 async function ebInit(){

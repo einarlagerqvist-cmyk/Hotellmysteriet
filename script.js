@@ -199,9 +199,14 @@ function showConfirm(msg, confirmLabel, cancelLabel, headerLabel, isDanger) {
         } else {
             cancelBtn.style.display = 'none';
         }
+        const opener = document.activeElement;
+        const bg = [...modal.parentElement.children].filter(el => el !== modal && !el.inert);
+        bg.forEach(el => { el.inert = true; });
         modal.classList.add('is-open');
         const cleanup = ok => {
             modal.classList.remove('is-open');
+            bg.forEach(el => { el.inert = false; });
+            if (opener && opener.isConnected && typeof opener.focus === 'function') opener.focus({ preventScroll: true });
             confirmBtn.onclick = null;
             cancelBtn.onclick  = null;
             document.removeEventListener('keydown', onKey);
@@ -209,7 +214,13 @@ function showConfirm(msg, confirmLabel, cancelLabel, headerLabel, isDanger) {
         };
         confirmBtn.onclick = () => cleanup(true);
         cancelBtn.onclick  = () => cleanup(false);
-        const onKey = e => { if (e.key === 'Escape' && cancelLabel) cleanup(false); };
+        const onKey = e => {
+            if (e.key === 'Escape' && cancelLabel) { cleanup(false); return; }
+            if (e.key !== 'Tab') return;
+            const btns = [confirmBtn, cancelBtn].filter(b => b.offsetParent);
+            const i = btns.indexOf(document.activeElement);
+            e.preventDefault(); btns[(i + (e.shiftKey ? btns.length - 1 : 1)) % btns.length].focus();
+        };
         document.addEventListener('keydown', onKey);
         setTimeout(() => ((isDanger && cancelLabel) ? cancelBtn : confirmBtn).focus(), 40);
     });
