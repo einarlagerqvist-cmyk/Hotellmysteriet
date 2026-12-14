@@ -605,7 +605,7 @@ const CONFIG = {
                              "han ble drept", "han ble myrdet", "nei det var drap", "nei det var mord"],
                     answerContains: ["nei", "ikke selvmord", "ikke et selvmord", "ble drept", "ble myrdet", "var drap"],
                     answerHint: "Svar med ett ord: ja eller nei.",
-                    hint: "Se nøye på politiets eget fotografi av rom 202. Er det noe på det bildet som umulig kan stemme med at en mann nettopp hoppet ut derfra?",
+                    hint: "Se en gang til på politiets fotografi av rom 202.",
                     explanation: "Et selvmord krever at revisor Berge hoppet ut av vinduet og deretter haspet det igjen bak seg, noe som er fysisk umulig fra utsiden.",
                     followUp: {
                         question: "Hva i bevismaterialet beviser at Berge ikke hoppet selv?",
@@ -624,7 +624,7 @@ const CONFIG = {
                                          "vinduet var stengt", "stengt vindu", "vinduet var låst", "ermet",
                                          "revet opp", "ble dyttet", "ble skjøvet", "ble grepet", "låst utenfra",
                                          "nøkkelen forsvant", "nøkkelen var borte"],
-                        hint: "Studer vinduet på fotografiet av rom 202. Les deretter hva obduksjonsrapporten sier om jakken til Berge.",
+                        hint: "Tenk på hva en mann ikke kan gjøre etter at han har hoppet.",
                         explanation: "Vinduet var lukket og haspet fra innsiden da rommet ble åpnet. Ingen kan haspe et vindu fra utsiden etter å ha hoppet ut, og det revne jakkeermet tyder på at Berge ble grepet og dyttet, ikke at han hoppet av seg selv."
                     }
                 },
@@ -657,7 +657,7 @@ const CONFIG = {
                                      "margit holm og erling nord", "erling nord og margit holm", "holm og nord", "nord og holm",
                                      "begge", "resepsjonisten og hovmester", "hovmester og resepsjonist"],
                     answerHint: "Skriv navnene på begge to, atskilt med «og».",
-                    hint: "Berge koblet noe til interntelefonen den kvelden. Les notatboken hans, og tenk over hva et slikt opptak ville avslørt om hvem som snakket sammen i natt.",
+                    hint: "Les notatboken til Berge. Han hadde forberedt noe den kvelden.",
                     explanation: "Berge hadde tyvkoblet en spolebåndopptaker på linjen mellom kontoret og resepsjonen. Opptaket viser at Margit Holm og Erling Nord hadde kontakt klokken 23:41, stikk i strid med det begge forklarte i avhør.",
                     followUp: {
                         question: "De holdt seg til samme historie for å dekke over noe. Hva løy de om?",
@@ -668,7 +668,7 @@ const CONFIG = {
                                  "de forlot posten sin", "at de forlot pulten"],
                         answerContains: ["kontakt", "ringte", "samtale", "telefon", "nøkkel", "snakket sammen",
                                          "snakket med hverandre", "forlot pulten", "forlot posten", "forlot kontoret"],
-                        hint: "Begge fikk det samme spørsmålet i avhør: hadde de hatt kontakt med noen av de andre ansatte den natten? Se på hva de svarte, og på hva båndet i hussentralen ville fanget opp.",
+                        hint: "Les de to avhørene ved siden av hverandre. Hva går igjen?",
                         explanation: "De løy om at de hadde kontakt med hverandre. Begge forklarte at de holdt seg for seg selv hele natten, men opptaket fra hussentralen viser at de snakket sammen klokken 23:41."
                     }
                 },
@@ -679,7 +679,7 @@ const CONFIG = {
                              "det var Gustav Tangen", "det var Tangen"],
                     answerContains: ["tangen", "gustav", "kjøkkensjef", "kokken"],
                     answerHint: "Skriv for- og/eller etternavnet til gjerningspersonen.",
-                    hint: "Legg alle de håndskrevne dokumentene i mappen ved siden av hverandre. To av dem er skrevet av samme hånd. Hvem av de fire har jobben med å skrive det ene av dem?",
+                    hint: "Er du sikker på at Berge skrev avskjedsbrevet?",
                     explanation: "Håndskriften på bestillingsseddelen fra kjøkkenet er identisk med håndskriften i det forfalskede selvmordsbrevet. Revisor Berge var i ferd med å avdekke kjøttsvindelen som tappet hotellet for penger, og det kunne kjøkkensjef Tangen ikke leve med.",
                     followUp: {
                         question: "Hvordan skjønte dere at han var morderen?",
@@ -691,7 +691,7 @@ const CONFIG = {
                         answerContains: ["håndskrift", "handskrift", "skriften", "samme skrift", "skrev brevet",
                                          "skrev selvmordsbrevet", "forfalsket brevet", "skrev avskjedsbrevet",
                                          "samme hånd", "hånden hans"],
-                        hint: "Sammenlign avskjedsbrevet fra rom 202 med bestillingsseddelen fra kjøkkenet, bokstav for bokstav.",
+                        hint: "Finnes det et annet dokument i mappen som likner på avskjedsbrevet?",
                         explanation: "Håndskriften på bestillingsseddelen fra kjøkkenet matcher håndskriften i det forfalskede selvmordsbrevet, bokstav for bokstav."
                     }
                 }
@@ -710,7 +710,7 @@ const CONFIG = {
                         answerContains: ["not suicide", "not a suicide", "wasn't suicide", "wasnt suicide", "wasn't a suicide",
                                          "wasnt a suicide", "was murder", "was murdered", "was killed", "was pushed"],
                         answerHint: "Answer with one word: yes or no.",
-                        hint: "Look closely at the police's own photograph of room 202. Is there anything in that picture that cannot possibly be right if a man had just jumped out of it?",
+                        hint: "Take another look at the police photograph of room 202.",
                         explanation: "A suicide would require auditor Berge to jump out of the window and then latch it again behind him, which is physically impossible from the outside.",
                         followUp: {
                             question: "What in the evidence proves that Berge did not jump of his own accord?",
@@ -730,7 +730,7 @@ const CONFIG = {
                                              "sleeve", "torn", "was pushed", "was shoved", "was grabbed", "locked from outside",
                                              "locked from the outside", "key disappeared", "key was missing", "key was gone",
                                              "haspe", "vinduet var lukket", "ermet"],
-                            hint: "Study the window in the photograph of room 202. Then read what the autopsy report says about Berge's jacket.",
+                            hint: "Think about what a man cannot do after he has jumped.",
                             explanation: "The window was closed and latched from the inside when the room was opened. No one can latch a window from the outside after jumping out, and the torn jacket sleeve suggests that Berge was grabbed and pushed, not that he jumped of his own accord."
                         }
                     },
@@ -751,7 +751,7 @@ const CONFIG = {
                                          "receptionist maître", "receptionist maitre", "receptionist waiter",
                                          "both", "begge"],
                         answerHint: "Write both names, separated by “and”.",
-                        hint: "Berge connected something to the internal telephone that evening. Read his notebook, and think about what such a recording would reveal about who spoke to whom that night.",
+                        hint: "Read Berge's notebook. He had prepared something that evening.",
                         explanation: "Berge had secretly wired a reel-to-reel tape recorder into the line between the office and reception. The recording shows that Margit Holm and Erling Nord were in contact at 23:41, flatly contradicting what both of them said in their interviews.",
                         followUp: {
                             question: "They stuck to the same story to cover something up. What did they lie about?",
@@ -763,7 +763,7 @@ const CONFIG = {
                             answerContains: ["contact", "call", "phone", "key", "talked", "spoke", "talking", "speaking",
                                              "left the desk", "left their post", "left the office",
                                              "kontakt", "nøkkel", "telefon", "samtale"],
-                            hint: "Both were asked the same question in their interviews: had they been in contact with any of the other staff that night? Look at what they answered, and at what the tape at the switchboard would have picked up.",
+                            hint: "Read the two interviews side by side. What do they have in common?",
                             explanation: "They lied about having been in contact with each other. Both stated that they kept to themselves all night, but the recording from the switchboard shows that they spoke at 23:41."
                         }
                     },
@@ -774,7 +774,7 @@ const CONFIG = {
                                  "it was Gustav Tangen", "it was Tangen", "kjøkkensjefen", "kokken"],
                         answerContains: ["tangen", "gustav", "chef", "cook", "kjøkkensjef", "kokken"],
                         answerHint: "Write the first and/or last name of the culprit.",
-                        hint: "Lay all the handwritten documents in the file side by side. Two of them are written by the same hand. Which of the four has the job of writing one of them?",
+                        hint: "Are you sure Berge wrote the farewell letter?",
                         explanation: "The handwriting on the kitchen's order slip is identical to the handwriting in the forged suicide note. Auditor Berge was about to uncover the meat fraud that was draining the hotel of money, and head chef Tangen could not live with that.",
                         followUp: {
                             question: "How did you work out that he was the murderer?",
@@ -786,7 +786,7 @@ const CONFIG = {
                             answerContains: ["handwriting", "hand writing", "writing", "same hand", "wrote the letter", "wrote the note",
                                              "wrote the suicide note", "forged the letter", "forged the note", "wrote the farewell letter",
                                              "his hand", "håndskrift", "handskrift"],
-                            hint: "Compare the farewell letter from room 202 with the order slip from the kitchen, letter by letter.",
+                            hint: "Is there another document in the file that resembles the farewell letter?",
                             explanation: "The handwriting on the kitchen's order slip matches the handwriting in the forged suicide note, letter by letter."
                         }
                     }
@@ -808,7 +808,7 @@ const CONFIG = {
                              "han ble drept", "han ble myrdet", "nei det var drap", "nei det var mord"],
                     answerContains: ["nei", "ikke selvmord", "ikke et selvmord", "ble drept", "ble myrdet", "var drap"],
                     answerHint: "Svar med ett ord: ja eller nei.",
-                    hint: "Se nøye på politiets eget fotografi av rom 213. Er det noe på det bildet som umulig kan stemme med at en mann nettopp hoppet ut derfra?",
+                    hint: "Se en gang til på politiets fotografi av rom 213.",
                     explanation: "Et selvmord krever at revisor Berge hoppet ut av vinduet og deretter haspet det igjen bak seg, noe som er fysisk umulig fra utsiden.",
                     followUp: {
                         question: "Hva i bevismaterialet beviser at Berge ikke hoppet selv?",
@@ -827,7 +827,7 @@ const CONFIG = {
                                          "vinduet var stengt", "stengt vindu", "vinduet var låst", "ermet",
                                          "revet opp", "ble dyttet", "ble skjøvet", "ble grepet", "låst utenfra",
                                          "nøkkelen forsvant", "nøkkelen var borte"],
-                        hint: "Studer vinduet på fotografiet av rom 213. Les deretter hva obduksjonsrapporten sier om jakken til Berge.",
+                        hint: "Tenk på hva en mann ikke kan gjøre etter at han har hoppet.",
                         explanation: "Vinduet var lukket og haspet fra innsiden da rommet ble åpnet. Ingen kan haspe et vindu fra utsiden etter å ha hoppet ut, og det revne jakkeermet tyder på at Berge ble grepet og dyttet, ikke at han hoppet av seg selv."
                     }
                 },
@@ -860,7 +860,7 @@ const CONFIG = {
                                      "margit holm og erling nord", "erling nord og margit holm", "holm og nord", "nord og holm",
                                      "begge", "resepsjonisten og hovmester", "hovmester og resepsjonist"],
                     answerHint: "Skriv navnene på begge to, atskilt med «og».",
-                    hint: "Berge koblet noe til interntelefonen den kvelden. Les notatboken hans, og tenk over hva et slikt opptak ville avslørt om hvem som snakket sammen i natt.",
+                    hint: "Les notatboken til Berge. Han hadde forberedt noe den kvelden.",
                     explanation: "Berge hadde tyvkoblet en spolebåndopptaker på linjen mellom kontoret og resepsjonen. Opptaket viser at Margit Holm og Erling Nord hadde kontakt klokken 23:41, stikk i strid med det begge forklarte i avhør.",
                     followUp: {
                         question: "De holdt seg til samme historie for å dekke over noe. Hva løy de om?",
@@ -871,7 +871,7 @@ const CONFIG = {
                                  "de forlot posten sin", "at de forlot pulten"],
                         answerContains: ["kontakt", "ringte", "samtale", "telefon", "nøkkel", "snakket sammen",
                                          "snakket med hverandre", "forlot pulten", "forlot posten", "forlot kontoret"],
-                        hint: "Begge fikk det samme spørsmålet i avhør: hadde de hatt kontakt med noen av de andre ansatte den natten? Se på hva de svarte, og på hva båndet i hussentralen ville fanget opp.",
+                        hint: "Les de to avhørene ved siden av hverandre. Hva går igjen?",
                         explanation: "De løy om at de hadde kontakt med hverandre. Begge forklarte at de holdt seg for seg selv hele natten, men opptaket fra hussentralen viser at de snakket sammen klokken 23:41."
                     }
                 },
@@ -882,7 +882,7 @@ const CONFIG = {
                              "det var Gustav Tangen", "det var Tangen"],
                     answerContains: ["tangen", "gustav", "kjøkkensjef", "kokken"],
                     answerHint: "Skriv for- og/eller etternavnet til gjerningspersonen.",
-                    hint: "Legg alle de håndskrevne dokumentene i mappen ved siden av hverandre. To av dem er skrevet av samme hånd. Hvem av de fire har jobben med å skrive det ene av dem?",
+                    hint: "Er du sikker på at Berge skrev avskjedsbrevet?",
                     explanation: "Håndskriften på bestillingsseddelen fra kjøkkenet er identisk med håndskriften i det forfalskede selvmordsbrevet. Revisor Berge var i ferd med å avdekke kjøttsvindelen som tappet hotellet for penger, og det kunne kjøkkensjef Tangen ikke leve med.",
                     followUp: {
                         question: "Hvordan skjønte dere at han var morderen?",
@@ -894,7 +894,7 @@ const CONFIG = {
                         answerContains: ["håndskrift", "handskrift", "skriften", "samme skrift", "skrev brevet",
                                          "skrev selvmordsbrevet", "forfalsket brevet", "skrev avskjedsbrevet",
                                          "samme hånd", "hånden hans"],
-                        hint: "Sammenlign avskjedsbrevet fra rom 213 med bestillingsseddelen fra kjøkkenet, bokstav for bokstav.",
+                        hint: "Finnes det et annet dokument i mappen som likner på avskjedsbrevet?",
                         explanation: "Håndskriften på bestillingsseddelen fra kjøkkenet matcher håndskriften i det forfalskede selvmordsbrevet, bokstav for bokstav."
                     }
                 }
@@ -913,7 +913,7 @@ const CONFIG = {
                         answerContains: ["not suicide", "not a suicide", "wasn't suicide", "wasnt suicide", "wasn't a suicide",
                                          "wasnt a suicide", "was murder", "was murdered", "was killed", "was pushed"],
                         answerHint: "Answer with one word: yes or no.",
-                        hint: "Look closely at the police's own photograph of room 213. Is there anything in that picture that cannot possibly be right if a man had just jumped out of it?",
+                        hint: "Take another look at the police photograph of room 213.",
                         explanation: "A suicide would require auditor Berge to jump out of the window and then latch it again behind him, which is physically impossible from the outside.",
                         followUp: {
                             question: "What in the evidence proves that Berge did not jump of his own accord?",
@@ -933,7 +933,7 @@ const CONFIG = {
                                              "sleeve", "torn", "was pushed", "was shoved", "was grabbed", "locked from outside",
                                              "locked from the outside", "key disappeared", "key was missing", "key was gone",
                                              "haspe", "vinduet var lukket", "ermet"],
-                            hint: "Study the window in the photograph of room 213. Then read what the autopsy report says about Berge's jacket.",
+                            hint: "Think about what a man cannot do after he has jumped.",
                             explanation: "The window was closed and latched from the inside when the room was opened. No one can latch a window from the outside after jumping out, and the torn jacket sleeve suggests that Berge was grabbed and pushed, not that he jumped of his own accord."
                         }
                     },
@@ -963,7 +963,7 @@ const CONFIG = {
                                          "receptionist maître", "receptionist maitre", "receptionist waiter",
                                          "both", "begge"],
                         answerHint: "Write both names, separated by “and”.",
-                        hint: "Berge connected something to the internal telephone that evening. Read his notebook, and think about what such a recording would reveal about who spoke to whom that night.",
+                        hint: "Read Berge's notebook. He had prepared something that evening.",
                         explanation: "Berge had secretly wired a reel-to-reel tape recorder into the line between the office and reception. The recording shows that Margit Holm and Erling Nord were in contact at 23:41, flatly contradicting what both of them said in their interviews.",
                         followUp: {
                             question: "They stuck to the same story to cover something up. What did they lie about?",
@@ -975,7 +975,7 @@ const CONFIG = {
                             answerContains: ["contact", "call", "phone", "key", "talked", "spoke", "talking", "speaking",
                                              "left the desk", "left their post", "left the office",
                                              "kontakt", "nøkkel", "telefon", "samtale"],
-                            hint: "Both were asked the same question in their interviews: had they been in contact with any of the other staff that night? Look at what they answered, and at what the tape at the switchboard would have picked up.",
+                            hint: "Read the two interviews side by side. What do they have in common?",
                             explanation: "They lied about having been in contact with each other. Both stated that they kept to themselves all night, but the recording from the switchboard shows that they spoke at 23:41."
                         }
                     },
@@ -986,7 +986,7 @@ const CONFIG = {
                                  "it was Gustav Tangen", "it was Tangen", "kjøkkensjefen", "kokken"],
                         answerContains: ["tangen", "gustav", "chef", "cook", "kjøkkensjef", "kokken"],
                         answerHint: "Write the first and/or last name of the culprit.",
-                        hint: "Lay all the handwritten documents in the file side by side. Two of them are written by the same hand. Which of the four has the job of writing one of them?",
+                        hint: "Are you sure Berge wrote the farewell letter?",
                         explanation: "The handwriting on the kitchen's order slip is identical to the handwriting in the forged suicide note. Auditor Berge was about to uncover the meat fraud that was draining the hotel of money, and head chef Tangen could not live with that.",
                         followUp: {
                             question: "How did you work out that he was the murderer?",
@@ -998,7 +998,7 @@ const CONFIG = {
                             answerContains: ["handwriting", "hand writing", "writing", "same hand", "wrote the letter", "wrote the note",
                                              "wrote the suicide note", "forged the letter", "forged the note", "wrote the farewell letter",
                                              "his hand", "håndskrift", "handskrift"],
-                            hint: "Compare the farewell letter from room 213 with the order slip from the kitchen, letter by letter.",
+                            hint: "Is there another document in the file that resembles the farewell letter?",
                             explanation: "The handwriting on the kitchen's order slip matches the handwriting in the forged suicide note, letter by letter."
                         }
                     }
@@ -1020,7 +1020,7 @@ const CONFIG = {
                              "han ble drept", "han ble myrdet", "nei det var drap", "nei det var mord"],
                     answerContains: ["nei", "ikke selvmord", "ikke et selvmord", "ble drept", "ble myrdet", "var drap"],
                     answerHint: "Svar med ett ord: ja eller nei.",
-                    hint: "Se nøye på politiets eget fotografi av rom 202. Er det noe på det bildet som umulig kan stemme med at en mann nettopp hoppet ut derfra?",
+                    hint: "Se en gang til på politiets fotografi av rom 202.",
                     explanation: "Et selvmord krever at revisor Berge hoppet ut av vinduet og deretter haspet det igjen bak seg, noe som er fysisk umulig fra utsiden.",
                     followUp: {
                         question: "Hva i bevismaterialet beviser at Berge ikke hoppet selv?",
@@ -1039,7 +1039,7 @@ const CONFIG = {
                                          "vinduet var stengt", "stengt vindu", "vinduet var låst", "ermet",
                                          "revet opp", "ble dyttet", "ble skjøvet", "ble grepet", "låst utenfra",
                                          "nøkkelen forsvant", "nøkkelen var borte"],
-                        hint: "Studer vinduet på fotografiet av rom 202. Les deretter hva obduksjonsrapporten sier om jakken til Berge.",
+                        hint: "Tenk på hva en mann ikke kan gjøre etter at han har hoppet.",
                         explanation: "Vinduet var lukket og haspet fra innsiden da rommet ble åpnet. Ingen kan haspe et vindu fra utsiden etter å ha hoppet ut, og det revne jakkeermet tyder på at Berge ble grepet og dyttet, ikke at han hoppet av seg selv."
                     }
                 },
@@ -1072,7 +1072,7 @@ const CONFIG = {
                                      "margit holm og erling nord", "erling nord og margit holm", "holm og nord", "nord og holm",
                                      "begge", "resepsjonisten og hovmester", "hovmester og resepsjonist"],
                     answerHint: "Skriv navnene på begge to, atskilt med «og».",
-                    hint: "Berge koblet noe til interntelefonen den kvelden. Les notatboken hans, og tenk over hva et slikt opptak ville avslørt om hvem som snakket sammen i natt.",
+                    hint: "Les notatboken til Berge. Han hadde forberedt noe den kvelden.",
                     explanation: "Berge hadde tyvkoblet en spolebåndopptaker på linjen mellom kontoret og resepsjonen. Opptaket viser at Margit Holm og Erling Nord hadde kontakt klokken 23:41, stikk i strid med det begge forklarte i avhør.",
                     followUp: {
                         question: "De holdt seg til samme historie for å dekke over noe. Hva løy de om?",
@@ -1083,7 +1083,7 @@ const CONFIG = {
                                  "de forlot posten sin", "at de forlot pulten"],
                         answerContains: ["kontakt", "ringte", "samtale", "telefon", "nøkkel", "snakket sammen",
                                          "snakket med hverandre", "forlot pulten", "forlot posten", "forlot kontoret"],
-                        hint: "Begge fikk det samme spørsmålet i avhør: hadde de hatt kontakt med noen av de andre ansatte den natten? Se på hva de svarte, og på hva båndet i hussentralen ville fanget opp.",
+                        hint: "Les de to avhørene ved siden av hverandre. Hva går igjen?",
                         explanation: "De løy om at de hadde kontakt med hverandre. Begge forklarte at de holdt seg for seg selv hele natten, men opptaket fra hussentralen viser at de snakket sammen klokken 23:41."
                     }
                 },
@@ -1094,7 +1094,7 @@ const CONFIG = {
                              "det var Gustav Tangen", "det var Tangen"],
                     answerContains: ["tangen", "gustav", "kjøkkensjef", "kokken"],
                     answerHint: "Skriv for- og/eller etternavnet til gjerningspersonen.",
-                    hint: "Legg alle de håndskrevne dokumentene i mappen ved siden av hverandre. To av dem er skrevet av samme hånd. Hvem av de fire har jobben med å skrive det ene av dem?",
+                    hint: "Er du sikker på at Berge skrev avskjedsbrevet?",
                     explanation: "Håndskriften på bestillingsseddelen fra kjøkkenet er identisk med håndskriften i det forfalskede selvmordsbrevet. Revisor Berge var i ferd med å avdekke kjøttsvindelen som tappet hotellet for penger, og det kunne kjøkkensjef Tangen ikke leve med.",
                     followUp: {
                         question: "Hvordan skjønte dere at han var morderen?",
@@ -1106,7 +1106,7 @@ const CONFIG = {
                         answerContains: ["håndskrift", "handskrift", "skriften", "samme skrift", "skrev brevet",
                                          "skrev selvmordsbrevet", "forfalsket brevet", "skrev avskjedsbrevet",
                                          "samme hånd", "hånden hans"],
-                        hint: "Sammenlign avskjedsbrevet fra rom 202 med bestillingsseddelen fra kjøkkenet, bokstav for bokstav.",
+                        hint: "Finnes det et annet dokument i mappen som likner på avskjedsbrevet?",
                         explanation: "Håndskriften på bestillingsseddelen fra kjøkkenet matcher håndskriften i det forfalskede selvmordsbrevet, bokstav for bokstav."
                     }
                 }
@@ -1125,7 +1125,7 @@ const CONFIG = {
                         answerContains: ["not suicide", "not a suicide", "wasn't suicide", "wasnt suicide", "wasn't a suicide",
                                          "wasnt a suicide", "was murder", "was murdered", "was killed", "was pushed"],
                         answerHint: "Answer with one word: yes or no.",
-                        hint: "Look closely at the police's own photograph of room 202. Is there anything in that picture that cannot possibly be right if a man had just jumped out of it?",
+                        hint: "Take another look at the police photograph of room 202.",
                         explanation: "A suicide would require auditor Berge to jump out of the window and then latch it again behind him, which is physically impossible from the outside.",
                         followUp: {
                             question: "What in the evidence proves that Berge did not jump of his own accord?",
@@ -1145,7 +1145,7 @@ const CONFIG = {
                                              "sleeve", "torn", "was pushed", "was shoved", "was grabbed", "locked from outside",
                                              "locked from the outside", "key disappeared", "key was missing", "key was gone",
                                              "haspe", "vinduet var lukket", "ermet"],
-                            hint: "Study the window in the photograph of room 202. Then read what the autopsy report says about Berge's jacket.",
+                            hint: "Think about what a man cannot do after he has jumped.",
                             explanation: "The window was closed and latched from the inside when the room was opened. No one can latch a window from the outside after jumping out, and the torn jacket sleeve suggests that Berge was grabbed and pushed, not that he jumped of his own accord."
                         }
                     },
@@ -1166,7 +1166,7 @@ const CONFIG = {
                                          "receptionist maître", "receptionist maitre", "receptionist waiter",
                                          "both", "begge"],
                         answerHint: "Write both names, separated by “and”.",
-                        hint: "Berge connected something to the internal telephone that evening. Read his notebook, and think about what such a recording would reveal about who spoke to whom that night.",
+                        hint: "Read Berge's notebook. He had prepared something that evening.",
                         explanation: "Berge had secretly wired a reel-to-reel tape recorder into the line between the office and reception. The recording shows that Margit Holm and Erling Nord were in contact at 23:41, flatly contradicting what both of them said in their interviews.",
                         followUp: {
                             question: "They stuck to the same story to cover something up. What did they lie about?",
@@ -1178,7 +1178,7 @@ const CONFIG = {
                             answerContains: ["contact", "call", "phone", "key", "talked", "spoke", "talking", "speaking",
                                              "left the desk", "left their post", "left the office",
                                              "kontakt", "nøkkel", "telefon", "samtale"],
-                            hint: "Both were asked the same question in their interviews: had they been in contact with any of the other staff that night? Look at what they answered, and at what the tape at the switchboard would have picked up.",
+                            hint: "Read the two interviews side by side. What do they have in common?",
                             explanation: "They lied about having been in contact with each other. Both stated that they kept to themselves all night, but the recording from the switchboard shows that they spoke at 23:41."
                         }
                     },
@@ -1189,7 +1189,7 @@ const CONFIG = {
                                  "it was Gustav Tangen", "it was Tangen", "kjøkkensjefen", "kokken"],
                         answerContains: ["tangen", "gustav", "chef", "cook", "kjøkkensjef", "kokken"],
                         answerHint: "Write the first and/or last name of the culprit.",
-                        hint: "Lay all the handwritten documents in the file side by side. Two of them are written by the same hand. Which of the four has the job of writing one of them?",
+                        hint: "Are you sure Berge wrote the farewell letter?",
                         explanation: "The handwriting on the kitchen's order slip is identical to the handwriting in the forged suicide note. Auditor Berge was about to uncover the meat fraud that was draining the hotel of money, and head chef Tangen could not live with that.",
                         followUp: {
                             question: "How did you work out that he was the murderer?",
@@ -1201,7 +1201,7 @@ const CONFIG = {
                             answerContains: ["handwriting", "hand writing", "writing", "same hand", "wrote the letter", "wrote the note",
                                              "wrote the suicide note", "forged the letter", "forged the note", "wrote the farewell letter",
                                              "his hand", "håndskrift", "handskrift"],
-                            hint: "Compare the farewell letter from room 202 with the order slip from the kitchen, letter by letter.",
+                            hint: "Is there another document in the file that resembles the farewell letter?",
                             explanation: "The handwriting on the kitchen's order slip matches the handwriting in the forged suicide note, letter by letter."
                         }
                     }
@@ -1223,7 +1223,7 @@ const CONFIG = {
                              "han ble drept", "han ble myrdet", "nei det var drap", "nei det var mord"],
                     answerContains: ["nei", "ikke selvmord", "ikke et selvmord", "ble drept", "ble myrdet", "var drap"],
                     answerHint: "Svar med ett ord: ja eller nei.",
-                    hint: "Se nøye på politiets eget fotografi av rom 402. Er det noe på det bildet som umulig kan stemme med at en mann nettopp hoppet ut derfra?",
+                    hint: "Se en gang til på politiets fotografi av rom 402.",
                     explanation: "Et selvmord krever at revisor Berge hoppet ut av vinduet og deretter haspet det igjen bak seg, noe som er fysisk umulig fra utsiden.",
                     followUp: {
                         question: "Hva i bevismaterialet beviser at Berge ikke hoppet selv?",
@@ -1242,7 +1242,7 @@ const CONFIG = {
                                          "vinduet var stengt", "stengt vindu", "vinduet var låst", "ermet",
                                          "revet opp", "ble dyttet", "ble skjøvet", "ble grepet", "låst utenfra",
                                          "nøkkelen forsvant", "nøkkelen var borte"],
-                        hint: "Studer vinduet på fotografiet av rom 402. Les deretter hva obduksjonsrapporten sier om jakken til Berge.",
+                        hint: "Tenk på hva en mann ikke kan gjøre etter at han har hoppet.",
                         explanation: "Vinduet var lukket og haspet fra innsiden da rommet ble åpnet. Ingen kan haspe et vindu fra utsiden etter å ha hoppet ut, og det revne jakkeermet tyder på at Berge ble grepet og dyttet, ikke at han hoppet av seg selv."
                     }
                 },
@@ -1275,7 +1275,7 @@ const CONFIG = {
                                      "margit holm og erling nord", "erling nord og margit holm", "holm og nord", "nord og holm",
                                      "begge", "resepsjonisten og hovmester", "hovmester og resepsjonist"],
                     answerHint: "Skriv navnene på begge to, atskilt med «og».",
-                    hint: "Berge koblet noe til interntelefonen den kvelden. Les notatboken hans, og tenk over hva et slikt opptak ville avslørt om hvem som snakket sammen i natt.",
+                    hint: "Les notatboken til Berge. Han hadde forberedt noe den kvelden.",
                     explanation: "Berge hadde tyvkoblet en spolebåndopptaker på linjen mellom kontoret og resepsjonen. Opptaket viser at Margit Holm og Erling Nord hadde kontakt klokken 23:41, stikk i strid med det begge forklarte i avhør.",
                     followUp: {
                         question: "De holdt seg til samme historie for å dekke over noe. Hva løy de om?",
@@ -1286,7 +1286,7 @@ const CONFIG = {
                                  "de forlot posten sin", "at de forlot pulten"],
                         answerContains: ["kontakt", "ringte", "samtale", "telefon", "nøkkel", "snakket sammen",
                                          "snakket med hverandre", "forlot pulten", "forlot posten", "forlot kontoret"],
-                        hint: "Begge fikk det samme spørsmålet i avhør: hadde de hatt kontakt med noen av de andre ansatte den natten? Se på hva de svarte, og på hva båndet i hussentralen ville fanget opp.",
+                        hint: "Les de to avhørene ved siden av hverandre. Hva går igjen?",
                         explanation: "De løy om at de hadde kontakt med hverandre. Begge forklarte at de holdt seg for seg selv hele natten, men opptaket fra hussentralen viser at de snakket sammen klokken 23:41."
                     }
                 },
@@ -1297,7 +1297,7 @@ const CONFIG = {
                              "det var Gustav Tangen", "det var Tangen"],
                     answerContains: ["tangen", "gustav", "kjøkkensjef", "kokken"],
                     answerHint: "Skriv for- og/eller etternavnet til gjerningspersonen.",
-                    hint: "Legg alle de håndskrevne dokumentene i mappen ved siden av hverandre. To av dem er skrevet av samme hånd. Hvem av de fire har jobben med å skrive det ene av dem?",
+                    hint: "Er du sikker på at Berge skrev avskjedsbrevet?",
                     explanation: "Håndskriften på bestillingsseddelen fra kjøkkenet er identisk med håndskriften i det forfalskede selvmordsbrevet. Revisor Berge var i ferd med å avdekke kjøttsvindelen som tappet hotellet for penger, og det kunne kjøkkensjef Tangen ikke leve med.",
                     followUp: {
                         question: "Hvordan skjønte dere at han var morderen?",
@@ -1309,7 +1309,7 @@ const CONFIG = {
                         answerContains: ["håndskrift", "handskrift", "skriften", "samme skrift", "skrev brevet",
                                          "skrev selvmordsbrevet", "forfalsket brevet", "skrev avskjedsbrevet",
                                          "samme hånd", "hånden hans"],
-                        hint: "Sammenlign avskjedsbrevet fra rom 402 med bestillingsseddelen fra kjøkkenet, bokstav for bokstav.",
+                        hint: "Finnes det et annet dokument i mappen som likner på avskjedsbrevet?",
                         explanation: "Håndskriften på bestillingsseddelen fra kjøkkenet matcher håndskriften i det forfalskede selvmordsbrevet, bokstav for bokstav."
                     }
                 }
@@ -1330,7 +1330,7 @@ const CONFIG = {
                              "han ble drept", "han ble myrdet", "nei det var drap", "nei det var mord"],
                     answerContains: ["nei", "ikke selvmord", "ikke et selvmord", "ble drept", "ble myrdet", "var drap"],
                     answerHint: "Svar med ett ord: ja eller nei.",
-                    hint: "Se nøye på politiets eget fotografi av rom 413. Er det noe på det bildet som umulig kan stemme med at en mann nettopp hoppet ut derfra?",
+                    hint: "Se en gang til på politiets fotografi av rom 413.",
                     explanation: "Et selvmord krever at revisor Berge hoppet ut av vinduet og deretter haspet det igjen bak seg, noe som er fysisk umulig fra utsiden.",
                     followUp: {
                         question: "Hva i bevismaterialet beviser at Berge ikke hoppet selv?",
@@ -1349,7 +1349,7 @@ const CONFIG = {
                                          "vinduet var stengt", "stengt vindu", "vinduet var låst", "ermet",
                                          "revet opp", "ble dyttet", "ble skjøvet", "ble grepet", "låst utenfra",
                                          "nøkkelen forsvant", "nøkkelen var borte"],
-                        hint: "Studer vinduet på fotografiet av rom 413. Les deretter hva obduksjonsrapporten sier om jakken til Berge.",
+                        hint: "Tenk på hva en mann ikke kan gjøre etter at han har hoppet.",
                         explanation: "Vinduet var lukket og haspet fra innsiden da rommet ble åpnet. Ingen kan haspe et vindu fra utsiden etter å ha hoppet ut, og det revne jakkeermet tyder på at Berge ble grepet og dyttet, ikke at han hoppet av seg selv."
                     }
                 },
@@ -1382,7 +1382,7 @@ const CONFIG = {
                                      "margit holm og erling nord", "erling nord og margit holm", "holm og nord", "nord og holm",
                                      "begge", "resepsjonisten og hovmester", "hovmester og resepsjonist"],
                     answerHint: "Skriv navnene på begge to, atskilt med «og».",
-                    hint: "Berge koblet noe til interntelefonen den kvelden. Les notatboken hans, og tenk over hva et slikt opptak ville avslørt om hvem som snakket sammen i natt.",
+                    hint: "Les notatboken til Berge. Han hadde forberedt noe den kvelden.",
                     explanation: "Berge hadde tyvkoblet en spolebåndopptaker på linjen mellom kontoret og resepsjonen. Opptaket viser at Margit Holm og Erling Nord hadde kontakt klokken 23:41, stikk i strid med det begge forklarte i avhør.",
                     followUp: {
                         question: "De holdt seg til samme historie for å dekke over noe. Hva løy de om?",
@@ -1393,7 +1393,7 @@ const CONFIG = {
                                  "de forlot posten sin", "at de forlot pulten"],
                         answerContains: ["kontakt", "ringte", "samtale", "telefon", "nøkkel", "snakket sammen",
                                          "snakket med hverandre", "forlot pulten", "forlot posten", "forlot kontoret"],
-                        hint: "Begge fikk det samme spørsmålet i avhør: hadde de hatt kontakt med noen av de andre ansatte den natten? Se på hva de svarte, og på hva båndet i hussentralen ville fanget opp.",
+                        hint: "Les de to avhørene ved siden av hverandre. Hva går igjen?",
                         explanation: "De løy om at de hadde kontakt med hverandre. Begge forklarte at de holdt seg for seg selv hele natten, men opptaket fra hussentralen viser at de snakket sammen klokken 23:41."
                     }
                 },
@@ -1404,7 +1404,7 @@ const CONFIG = {
                              "det var Gustav Tangen", "det var Tangen"],
                     answerContains: ["tangen", "gustav", "kjøkkensjef", "kokken"],
                     answerHint: "Skriv for- og/eller etternavnet til gjerningspersonen.",
-                    hint: "Legg alle de håndskrevne dokumentene i mappen ved siden av hverandre. To av dem er skrevet av samme hånd. Hvem av de fire har jobben med å skrive det ene av dem?",
+                    hint: "Er du sikker på at Berge skrev avskjedsbrevet?",
                     explanation: "Håndskriften på bestillingsseddelen fra kjøkkenet er identisk med håndskriften i det forfalskede selvmordsbrevet. Revisor Berge var i ferd med å avdekke kjøttsvindelen som tappet hotellet for penger, og det kunne kjøkkensjef Tangen ikke leve med.",
                     followUp: {
                         question: "Hvordan skjønte dere at han var morderen?",
@@ -1416,7 +1416,7 @@ const CONFIG = {
                         answerContains: ["håndskrift", "handskrift", "skriften", "samme skrift", "skrev brevet",
                                          "skrev selvmordsbrevet", "forfalsket brevet", "skrev avskjedsbrevet",
                                          "samme hånd", "hånden hans"],
-                        hint: "Sammenlign avskjedsbrevet fra rom 413 med bestillingsseddelen fra kjøkkenet, bokstav for bokstav.",
+                        hint: "Finnes det et annet dokument i mappen som likner på avskjedsbrevet?",
                         explanation: "Håndskriften på bestillingsseddelen fra kjøkkenet matcher håndskriften i det forfalskede selvmordsbrevet, bokstav for bokstav."
                     }
                 }
@@ -1437,7 +1437,7 @@ const CONFIG = {
                              "han ble drept", "han ble myrdet", "nei det var drap", "nei det var mord"],
                     answerContains: ["nei", "ikke selvmord", "ikke et selvmord", "ble drept", "ble myrdet", "var drap"],
                     answerHint: "Svar med ett ord: ja eller nei.",
-                    hint: "Se nøye på politiets eget fotografi av rom 305. Er det noe på det bildet som umulig kan stemme med at en mann nettopp hoppet ut derfra?",
+                    hint: "Se en gang til på politiets fotografi av rom 305.",
                     explanation: "Et selvmord krever at revisor Berge hoppet ut av vinduet og deretter haspet det igjen bak seg, noe som er fysisk umulig fra utsiden.",
                     followUp: {
                         question: "Hva i bevismaterialet beviser at Berge ikke hoppet selv?",
@@ -1456,7 +1456,7 @@ const CONFIG = {
                                          "vinduet var stengt", "stengt vindu", "vinduet var låst", "ermet",
                                          "revet opp", "ble dyttet", "ble skjøvet", "ble grepet", "låst utenfra",
                                          "nøkkelen forsvant", "nøkkelen var borte"],
-                        hint: "Studer vinduet på fotografiet av rom 305. Les deretter hva obduksjonsrapporten sier om jakken til Berge.",
+                        hint: "Tenk på hva en mann ikke kan gjøre etter at han har hoppet.",
                         explanation: "Vinduet var lukket og haspet fra innsiden da rommet ble åpnet. Ingen kan haspe et vindu fra utsiden etter å ha hoppet ut, og det revne jakkeermet tyder på at Berge ble grepet og dyttet, ikke at han hoppet av seg selv."
                     }
                 },
@@ -1489,7 +1489,7 @@ const CONFIG = {
                                      "margit holm og erling nord", "erling nord og margit holm", "holm og nord", "nord og holm",
                                      "begge", "resepsjonisten og hovmester", "hovmester og resepsjonist"],
                     answerHint: "Skriv navnene på begge to, atskilt med «og».",
-                    hint: "Berge koblet noe til interntelefonen den kvelden. Les notatboken hans, og tenk over hva et slikt opptak ville avslørt om hvem som snakket sammen i natt.",
+                    hint: "Les notatboken til Berge. Han hadde forberedt noe den kvelden.",
                     explanation: "Berge hadde tyvkoblet en spolebåndopptaker på linjen mellom kontoret og resepsjonen. Opptaket viser at Margit Holm og Erling Nord hadde kontakt klokken 23:41, stikk i strid med det begge forklarte i avhør.",
                     followUp: {
                         question: "De holdt seg til samme historie for å dekke over noe. Hva løy de om?",
@@ -1500,7 +1500,7 @@ const CONFIG = {
                                  "de forlot posten sin", "at de forlot pulten"],
                         answerContains: ["kontakt", "ringte", "samtale", "telefon", "nøkkel", "snakket sammen",
                                          "snakket med hverandre", "forlot pulten", "forlot posten", "forlot kontoret"],
-                        hint: "Begge fikk det samme spørsmålet i avhør: hadde de hatt kontakt med noen av de andre ansatte den natten? Se på hva de svarte, og på hva båndet i hussentralen ville fanget opp.",
+                        hint: "Les de to avhørene ved siden av hverandre. Hva går igjen?",
                         explanation: "De løy om at de hadde kontakt med hverandre. Begge forklarte at de holdt seg for seg selv hele natten, men opptaket fra hussentralen viser at de snakket sammen klokken 23:41."
                     }
                 },
@@ -1511,7 +1511,7 @@ const CONFIG = {
                              "det var Gustav Tangen", "det var Tangen"],
                     answerContains: ["tangen", "gustav", "kjøkkensjef", "kokken"],
                     answerHint: "Skriv for- og/eller etternavnet til gjerningspersonen.",
-                    hint: "Legg alle de håndskrevne dokumentene i mappen ved siden av hverandre. To av dem er skrevet av samme hånd. Hvem av de fire har jobben med å skrive det ene av dem?",
+                    hint: "Er du sikker på at Berge skrev avskjedsbrevet?",
                     explanation: "Håndskriften på bestillingsseddelen fra kjøkkenet er identisk med håndskriften i det forfalskede selvmordsbrevet. Revisor Berge var i ferd med å avdekke kjøttsvindelen som tappet hotellet for penger, og det kunne kjøkkensjef Tangen ikke leve med.",
                     followUp: {
                         question: "Hvordan skjønte dere at han var morderen?",
@@ -1523,7 +1523,7 @@ const CONFIG = {
                         answerContains: ["håndskrift", "handskrift", "skriften", "samme skrift", "skrev brevet",
                                          "skrev selvmordsbrevet", "forfalsket brevet", "skrev avskjedsbrevet",
                                          "samme hånd", "hånden hans"],
-                        hint: "Sammenlign avskjedsbrevet fra rom 305 med bestillingsseddelen fra kjøkkenet, bokstav for bokstav.",
+                        hint: "Finnes det et annet dokument i mappen som likner på avskjedsbrevet?",
                         explanation: "Håndskriften på bestillingsseddelen fra kjøkkenet matcher håndskriften i det forfalskede selvmordsbrevet, bokstav for bokstav."
                     }
                 }
@@ -1544,7 +1544,7 @@ const CONFIG = {
                              "han ble drept", "han ble myrdet", "nei det var drap", "nei det var mord"],
                     answerContains: ["nei", "ikke selvmord", "ikke et selvmord", "ble drept", "ble myrdet", "var drap"],
                     answerHint: "Svar med ett ord: ja eller nei.",
-                    hint: "Se nøye på politiets eget fotografi av rom 401. Er det noe på det bildet som umulig kan stemme med at en mann nettopp hoppet ut derfra?",
+                    hint: "Se en gang til på politiets fotografi av rom 401.",
                     explanation: "Et selvmord krever at revisor Berge hoppet ut av vinduet og deretter haspet det igjen bak seg, noe som er fysisk umulig fra utsiden.",
                     followUp: {
                         question: "Hva i bevismaterialet beviser at Berge ikke hoppet selv?",
@@ -1563,7 +1563,7 @@ const CONFIG = {
                                          "vinduet var stengt", "stengt vindu", "vinduet var låst", "ermet",
                                          "revet opp", "ble dyttet", "ble skjøvet", "ble grepet", "låst utenfra",
                                          "nøkkelen forsvant", "nøkkelen var borte"],
-                        hint: "Studer vinduet på fotografiet av rom 401. Les deretter hva obduksjonsrapporten sier om jakken til Berge.",
+                        hint: "Tenk på hva en mann ikke kan gjøre etter at han har hoppet.",
                         explanation: "Vinduet var lukket og haspet fra innsiden da rommet ble åpnet. Ingen kan haspe et vindu fra utsiden etter å ha hoppet ut, og det revne jakkeermet tyder på at Berge ble grepet og dyttet, ikke at han hoppet av seg selv."
                     }
                 },
@@ -1596,7 +1596,7 @@ const CONFIG = {
                                      "margit holm og erling nord", "erling nord og margit holm", "holm og nord", "nord og holm",
                                      "begge", "resepsjonisten og hovmester", "hovmester og resepsjonist"],
                     answerHint: "Skriv navnene på begge to, atskilt med «og».",
-                    hint: "Berge koblet noe til interntelefonen den kvelden. Les notatboken hans, og tenk over hva et slikt opptak ville avslørt om hvem som snakket sammen i natt.",
+                    hint: "Les notatboken til Berge. Han hadde forberedt noe den kvelden.",
                     explanation: "Berge hadde tyvkoblet en spolebåndopptaker på linjen mellom kontoret og resepsjonen. Opptaket viser at Margit Holm og Erling Nord hadde kontakt klokken 23:41, stikk i strid med det begge forklarte i avhør.",
                     followUp: {
                         question: "De holdt seg til samme historie for å dekke over noe. Hva løy de om?",
@@ -1607,7 +1607,7 @@ const CONFIG = {
                                  "de forlot posten sin", "at de forlot pulten"],
                         answerContains: ["kontakt", "ringte", "samtale", "telefon", "nøkkel", "snakket sammen",
                                          "snakket med hverandre", "forlot pulten", "forlot posten", "forlot kontoret"],
-                        hint: "Begge fikk det samme spørsmålet i avhør: hadde de hatt kontakt med noen av de andre ansatte den natten? Se på hva de svarte, og på hva båndet i hussentralen ville fanget opp.",
+                        hint: "Les de to avhørene ved siden av hverandre. Hva går igjen?",
                         explanation: "De løy om at de hadde kontakt med hverandre. Begge forklarte at de holdt seg for seg selv hele natten, men opptaket fra hussentralen viser at de snakket sammen klokken 23:41."
                     }
                 },
@@ -1618,7 +1618,7 @@ const CONFIG = {
                              "det var Gustav Tangen", "det var Tangen"],
                     answerContains: ["tangen", "gustav", "kjøkkensjef", "kokken"],
                     answerHint: "Skriv for- og/eller etternavnet til gjerningspersonen.",
-                    hint: "Legg alle de håndskrevne dokumentene i mappen ved siden av hverandre. To av dem er skrevet av samme hånd. Hvem av de fire har jobben med å skrive det ene av dem?",
+                    hint: "Er du sikker på at Berge skrev avskjedsbrevet?",
                     explanation: "Håndskriften på bestillingsseddelen fra kjøkkenet er identisk med håndskriften i det forfalskede selvmordsbrevet. Revisor Berge var i ferd med å avdekke kjøttsvindelen som tappet hotellet for penger, og det kunne kjøkkensjef Tangen ikke leve med.",
                     followUp: {
                         question: "Hvordan skjønte dere at han var morderen?",
@@ -1630,7 +1630,7 @@ const CONFIG = {
                         answerContains: ["håndskrift", "handskrift", "skriften", "samme skrift", "skrev brevet",
                                          "skrev selvmordsbrevet", "forfalsket brevet", "skrev avskjedsbrevet",
                                          "samme hånd", "hånden hans"],
-                        hint: "Sammenlign avskjedsbrevet fra rom 401 med bestillingsseddelen fra kjøkkenet, bokstav for bokstav.",
+                        hint: "Finnes det et annet dokument i mappen som likner på avskjedsbrevet?",
                         explanation: "Håndskriften på bestillingsseddelen fra kjøkkenet matcher håndskriften i det forfalskede selvmordsbrevet, bokstav for bokstav."
                     }
                 }
