@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Special+Elite&family=Caveat:wght@600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20261213c">
+<link rel="stylesheet" href="style.css?v=20261214b">
 </head>
 <body>
 <div class="app">
@@ -57,7 +57,7 @@
         <div class="hud__title"><div class="hud__name" id="board-name"></div><div class="hud__progress" id="board-progress"></div></div>
         <button type="button" class="hud__timer" id="board-timer" aria-label="Skjul tiden">00:00:00</button>
       </div>
-      <div class="viewport" id="viewport"><div class="world" id="world"><div class="board__cork" aria-hidden="true"></div><svg class="strings" id="strings" aria-hidden="true"></svg></div></div>
+      <div class="viewport" id="viewport"><div class="world" id="world"><div class="board__shade" aria-hidden="true"></div><div class="board__cork" aria-hidden="true"></div><svg class="strings" id="strings" aria-hidden="true"></svg></div></div>
       <div class="board__light" aria-hidden="true"></div>
       <button type="button" class="board__home" id="btn-board-home" hidden></button>
     </div></div>
@@ -862,7 +862,9 @@ function layoutBoard(){
   vp.addEventListener("scroll", ()=>{ if(vp.scrollTop || vp.scrollLeft){ vp.scrollTop = 0; vp.scrollLeft = 0; } }, {passive:true});
 })();
 const cam = { x:0, y:0, s:1 }; let camRAF=null;
-function applyCam(){ $("#world").style.transform = `translate3d(${cam.x.toFixed(2)}px, ${cam.y.toFixed(2)}px, 0) scale(${cam.s.toFixed(4)})`; }
+let sharpT=null;   // eget grafikklag mens kameraet flytter seg (billig), tegnes skarpt når det står stille
+function applyCam(){ const w=$("#world"); w.style.willChange="transform"; w.style.transform = `translate3d(${cam.x.toFixed(2)}px, ${cam.y.toFixed(2)}px, 0) scale(${cam.s.toFixed(4)})`;
+  clearTimeout(sharpT); sharpT=setTimeout(()=>{ if(!$("#viewport").classList.contains("is-dragging")) w.style.willChange="auto"; }, 250); }
 function setCam(t){ cam.x=t.x; cam.y=t.y; cam.s=t.s; }
 function vpSize(){ const vp=$("#viewport"); return {vw:vp.clientWidth, vh:vp.clientHeight}; }
 function worldSize(){ const w=$("#world"); return {ww:parseFloat(w.style.width)||w.offsetWidth, wh:parseFloat(w.style.height)||w.offsetHeight}; }
@@ -956,7 +958,7 @@ function zoomAt(px,py,factor){
   const local = p => { const r=vp.getBoundingClientRect(); return {x:p.x-r.left, y:p.y-r.top}; };
   const pair = () => { const [a,b]=[...pts.values()]; return { d:Math.hypot(a.x-b.x,a.y-b.y), x:(a.x+b.x)/2, y:(a.y+b.y)/2 }; };
   function startDrag(){
-    dragging=true; stopCam(); vp.classList.add("is-dragging"); world.style.willChange="transform";
+    dragging=true; stopCam(); vp.classList.add("is-dragging");
     const sel=window.getSelection && getSelection(); if(sel) sel.removeAllRanges();
     kbInput=null;   // the player is looking around: closing the keyboard must not snap the view back
     pts.forEach((p,id)=>{ try{ vp.setPointerCapture(id); }catch(e){} });
@@ -965,7 +967,7 @@ function zoomAt(px,py,factor){
     if(!pts.delete(e.pointerId)) return;
     if(pts.size || !dragging) return;
     dragging=false; vp.classList.remove("is-dragging");
-    world.style.willChange="auto";   // lets the browser redraw text sharply at the new zoom level
+    applyCam();   // fingeren kan ha stått stille: la kameraet tegnes skarpt nå
     swallowClick=true; setTimeout(()=>{ swallowClick=false; },60);
   }
   vp.addEventListener("pointerdown", e=>{
@@ -1003,7 +1005,6 @@ function zoomAt(px,py,factor){
   }, {passive:false});
   $("#btn-board-home").addEventListener("click", ()=>{
     if(state.flying) return;
-    world.style.willChange="auto";
     const c=activeCard(); if(c) cameraTo(camForCard(c), reduceMotion?0:420);
   });
 })();
@@ -1011,7 +1012,6 @@ function zoomAt(px,py,factor){
 // «Forrige bevis»: flytter bare kameraet, oppgaven man står på endres ikke.
 function lookBack(idx){
   const card=$(`.evid[data-idx="${idx===0?'brief':idx}"]`); if(!card || state.flying) return;
-  $("#world").style.willChange="auto";
   cameraTo(camForCard(card), reduceMotion?0:420, ()=> showHome(card!==activeCard()));
 }
 
