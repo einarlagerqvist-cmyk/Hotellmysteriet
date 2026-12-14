@@ -824,16 +824,22 @@ function layoutBoard(){
   const vp=$("#viewport"), world=$("#world");
   const cards=$$(".evid", world), decor=$$(".decor", world);
   if(!cards.length) return;
-  const vw=vp.clientWidth, vh=vp.clientHeight, cardW=cards[0].offsetWidth;
+  const cardW=cards[0].offsetWidth;
   const N=cards.length, D=decor.length, m=N+D;
-  let cols = clamp(Math.round(Math.sqrt(m*(vw/vh))), 2, 5); cols=Math.min(cols,m);
-  const rows = Math.ceil(m/cols);
   const isDecor = new Array(m).fill(false);
   for(let j=0;j<D;j++){ let p=clamp(Math.round((j+0.6)*m/D), 0, m-1); while(isDecor[p]) p=(p+1)%m; isDecor[p]=true; }
   let maxH=260; cards.forEach(c=>maxH=Math.max(maxH,c.offsetHeight));
   const gapX=clamp(cardW*0.46,90,180), gapY=clamp(maxH*0.16,72,150);
   const cellW=cardW+gapX, cellH=maxH+gapY, pad=Math.round(cardW*0.5);
-  const cell = k => { const r=Math.floor(k/cols), pos=k%cols, c=(r%2===0)?pos:(cols-1-pos); return {x:pad+c*cellW, y:pad+r*cellH}; };
+  // Tavla er alltid avlang som en ekte oppslagstavle (uavhengig av skjermen): velg kolonnetallet nærmest 3:2,
+  // og fyll ut med kork til formatet ligger mellom 1,35 og 1,8 ganger så bredt som høyt
+  const dims = c => ({ w: pad*2+(c-1)*cellW+cardW, h: pad*2+(Math.ceil(m/c)-1)*cellH+maxH });
+  let cols=Math.min(2,m), best=Infinity;
+  for(let c=Math.min(2,m); c<=m; c++){ const d=dims(c), score=Math.abs(Math.log(d.w/d.h/1.5)); if(score<best-1e-6){ best=score; cols=c; } }
+  let {w:W, h:H}=dims(cols);
+  const offX = W/H<1.35 ? Math.round((1.35*H-W)/2) : 0; W+=offX*2;
+  const offY = W/H>1.8 ? Math.round((W/1.8-H)/2) : 0; H+=offY*2;
+  const cell = k => { const r=Math.floor(k/cols), pos=k%cols, c=(r%2===0)?pos:(cols-1-pos); return {x:offX+pad+c*cellW, y:offY+pad+r*cellH}; };
   let ci=0, di=0;
   for(let k=0;k<m;k++){
     const {x,y}=cell(k);
@@ -841,7 +847,7 @@ function layoutBoard(){
     else if(ci<N){ const c=cards[ci++]; const jx=((ci*53)%26)-13, jy=((ci*37)%18)-9; c.style.left=Math.round(x+jx)+"px"; c.style.top=Math.round(y+(cellH-c.offsetHeight)/2+jy)+"px"; }
     else if(di<D){ placeDecor(decor[di++], x, y, cellW, cellH, k); }
   }
-  world.style.width=(pad*2+(cols-1)*cellW+cardW)+"px"; world.style.height=(pad*2+(rows-1)*cellH+maxH)+"px";
+  world.style.width=W+"px"; world.style.height=H+"px";
   drawStrings();
 }
 
