@@ -1980,6 +1980,31 @@ const CONFIG = {
                 }
             ],
             finalMessage: "Mysteriet er løst: Gratulerer, etterforskere!\n\nDere har avslørt sannheten bak dødsfallet i Sjøhuset. Den skyldige er Kristoffer Berge, bestyreren av Sjøhuset. Han var underbestyrer på Hotel Fjordheim i Bergen, som konsul Heggelund ødela med rotter og kjøpte på tvangsauksjon i 1896. Kristoffer mistet stillingen, og kona døde vinteren etter. Da Heggelund dukket opp på Sandven, kjente han ham igjen.\n\nDrapskvelden stengte han butikken klokken åtte, gjorde opp kassen og førte transporten øverst på neste side i kasseboken. Så rev han ut det arket, skrev en lapp i direktørens navn og la den på pulten konsulen hadde lånt i Sjøhuset, før Heggelund kom ned fra biljardrommet: «Møt meg alene i Sjøhuset klokken halv elleve.» Heggelund ventet på Nils, og Whitcombe så ham stå i døren til Sjøhuset under lykten på bryggen, som Marit hadde tent klokken ti. Kristoffer kom i stedet, tok et messinglodd fra butikkvekten og slo ham ned. Så iscenesatte han et innbrudd: han knuste vinduet utover og stilte lommeuret tilbake til 21:32.\n\nLappen tok han fra lommen til Heggelund og prøvde å brenne den i peisen i Damesalongen, ikke i sin egen ovn, slik at eventuelle rester skulle bli funnet hos familien Sandven. Men ilden ga opp før papiret gjorde det, og på baksiden sto transporten fra kasseboken: 14,35. Boken lå innelåst i kammerset hans fra klokken åtte. Ingen andre kunne ha revet ut det arket.\n\nNils, Synneva, Whitcombe og Bredesen hadde alle sine grunner, men ingen av dem drepte ham. Takk for strålende etterforskningsarbeid!"
+        },
+        {
+            id: "barmysteriet-test",
+            name: "Siste runde på Testbaren",
+            intro: "Sett dere godt inn i saken. Les gjennom alle sidene dere får utdelt, dere vil trenge dem.\n\nNatt til lørdag 14. november ble barsjef Kjell Aas funnet døende bak disken på Testbaren. I 25 år hadde han stått her, husket hva alle drakk og visst hva alle skjulte. Nå er han død, og politiet mistenker gift.\n\nFem personer var på stedet den kvelden. Alle hadde en grunn til å være lei av Kjell. Én av dem hadde en grunn til å drepe ham. Baren er stengt, glassene er tomme, og det er opp til dere å finne ut hva som skjedde i siste runde.",
+            tasks: [
+                {
+                    question: "Åpne konvolutt 1.\n\nKjell rakk å si noen få ord til Sara før han døde. Hun trodde han ville ha noe å drikke. Spill av lydopptaket av avhøret hennes. Hva mente han?",
+                    answer: ["Bivokteren", "Husets Bivokteren", "Bivokter", "Husets Bivokter", "Bivokteren cocktail"],
+                    hint: "Kjell snakket ikke i ørska. Hør på opptaket en gang til, og sammenlign ordene han sa med menyen.",
+                    audio: { src: "audio/barmysteriet/test/sara-siste-ord.mp3", label: "Spill av lydopptaket", playingLabel: "Spiller av...", divider: "Lydopptak: Sara Moe" }
+                },
+                {
+                    question: "Behold konvolutt 1.\n\nKjell sparte på alle kvitteringer. En kopi av rørleggerens arbeidsordre fra den kvelden ligger teipet under den tredje krakken fra venstre ved disken. Finn den, ta med én kopi til bordet og la resten ligge til neste lag.\n\nÉn av de avhørte lyver om hvor hen var den kvelden. Hvem?",
+                    answer: ["Tommy Lund", "Tommy", "Lund", "tommylund", "trubaduren", "Tommy Trubaduren Lund"],
+                    hint: "Sjekk hva alle sier de gjorde mellom 22:15 og 23:50, og sammenlign med arbeidsordren dere fant."
+                },
+                {
+                    question: "Åpne konvolutt 2.\n\nTommy løy for å skjule noe. Én av de avhørte vet noe ingen andre kunne vite. Hvem drepte Kjell Aas?",
+                    answer: ["Line Brekke", "Line", "Brekke", "linebrekke"],
+                    rejectContains: ["tommy", "lund"],
+                    hint: "Se på datoene. Hva visste politiet, og når visste de det?"
+                }
+            ],
+            finalMessage: "Mysteriet er løst: Gratulerer, etterforskere!\n\nDen skyldige er Line Brekke, kona til eieren av Testbaren. Siden i sommer hadde hun et hemmelig forhold til trubaduren Tommy Lund, som selv har kone hjemme. Onsdag kveld kom Kjell inn på bakrommet og så dem sammen. Han var Fredrik Brekkes bestevenn og forlover, og han ga Line et valg: enten fortalte hun det selv når Fredrik kom hjem lørdag, eller så gjorde Kjell det. Ektepakten betydde at Line ville sitte igjen uten noe.\n\nFredag kveld lot hun som hun gikk hjem 22:40, men kom inn igjen bakveien og møtte Tommy på bakrommet i pausen hans. Da Tommy gikk tilbake på scenen, listet hun seg inn på Kjells kontor og dryppet ekstrakt av stormhatt fra sin egen hage i glasset hans. Etter stengetid skjenket Kjell seg sin faste Bivokteren i glasset, som han hadde gjort hver kveld i årevis. Hans siste ord var et forsøk på å si hva han hadde drukket.\n\nTommy løy om herretoalettet for å skjule forholdet for kona si, ikke for å dekke over et drap. Men Line var ikke forsiktig nok. I tilleggsavhøret søndag sa hun ordet «stormhatt», mer enn et døgn før politiet selv fikk vite hva giften var. Det kunne bare den som ga ham den vite.\n\nSara lånte fra tipskrukka, Adrian ville ha jobben, og Arne skyldte for mye. Men ingen av dem drepte Kjell.\n\nSkål for Kjell, og takk for strålende etterforskning!"
         }
     ],
     penaltyPerHint: 5 * 60 * 1000,
