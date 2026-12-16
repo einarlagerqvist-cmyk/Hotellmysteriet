@@ -2213,7 +2213,7 @@ const SessionStore = {
         if (!state.startTime) return;
         const data = {
             mysteryId: state.mysteryId, teamName: state.teamName, players: state.players || 0, startTime: state.startTime,
-            currentTask: state.currentTask, hintsUsed: state.hintsUsed, gaveUpCount: state.gaveUpCount,
+            currentTask: state.currentTask, hintsUsed: state.hintsUsed, gaveUpCount: state.gaveUpCount, wrongCount: state.wrongCount || 0,
             timerVisible: state.timerVisible, taskStats: state.taskStats, taskStartTime: state.taskStartTime,
             unlockedLocks: state.unlockedLocks || [],
             solved: state.solved || [], followUpPart1: state.followUpPart1 || null,
