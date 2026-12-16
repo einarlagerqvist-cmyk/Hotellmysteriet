@@ -1984,6 +1984,9 @@ const CONFIG = {
         {
             id: "barmysteriet-test",
             name: "Siste runde på Testbaren",
+            unlisted: true,
+            hideCardPhoto: true,
+            penaltyPerWrong: 60000,
             intro: "Sett dere godt inn i saken. Les gjennom alle sidene dere får utdelt, dere vil trenge dem.\n\nNatt til lørdag 14. november ble barsjef Kjell Aas funnet døende bak disken på Testbaren. I 25 år hadde han stått her, husket hva alle drakk og visst hva alle skjulte. Nå er han død, og politiet mistenker gift.\n\nFem personer var på stedet den kvelden. Alle hadde en grunn til å være lei av Kjell. Én av dem hadde en grunn til å drepe ham. Baren er stengt, glassene er tomme, og det er opp til dere å finne ut hva som skjedde i siste runde.",
             tasks: [
                 {
@@ -1991,7 +1994,7 @@ const CONFIG = {
                     answer: ["Bivokteren", "Husets Bivokteren", "Bivokter", "Husets Bivokter", "Bivokteren cocktail"],
                     answerContains: ["bivokter"],
                     rejectContains: ["ikke"],
-                    hint: "Kjell snakket ikke i ørska. Hør på opptaket en gang til, og sammenlign ordene han sa med menyen.",
+                    hint: "Kjell snakket ikke i ørska. Ordene han sa var: «honning», «bitter», «det var i den», «sitron». Finn raden på menyen som passer best.",
                     audio: { src: "audio/barmysteriet/test/sara-siste-ord.mp3", label: "Spill av lydopptaket", playingLabel: "Spiller av...", divider: "Lydopptak: Sara Moe" }
                 },
                 {

@@ -219,7 +219,7 @@ function applyIdentity(id, res, host, photo){
 const CORPORATE_IDS = ["glassburet","sicra","aon"];
 function renderArchive(){
   const wrap = $("#cases"); wrap.innerHTML="";
-  const all = visibleMysteries();
+  const all = visibleMysteries().filter(m=> !m.unlisted);   // unlisted: nås bare via ?m=
   const groups = [
     { label: L("Hotellmysterier","Hotel mysteries","Hotellmysterium"), list: all.filter(m=> !CORPORATE_IDS.includes(m.id)) },
     { label: L("Bedriftsmysterier","Corporate mysteries","Bedriftsmysterium"), list: all.filter(m=> CORPORATE_IDS.includes(m.id)) }
@@ -296,7 +296,7 @@ function enterBoard(){
   state.mystery = getMystery(m);
   setLangFor(state.mysteryId); applyChrome();
   state.started = false; state.elapsed = 0; state.currentTask = 0;
-  state.hintsUsed = 0; state.gaveUpCount = 0; state.followUpMode = false;
+  state.hintsUsed = 0; state.gaveUpCount = 0; state.wrongCount = 0; state.followUpMode = false;
   state.unlockedLocks = []; state.solved = []; state.followUpPart1 = null; state.finishedAt = null; state.holdEl = null;
   state.taskStats = state.mystery.tasks.map(()=>({ hints:0, gaveUp:false, timeSpent:0 }));
   state.timerVisible = true;
@@ -370,7 +370,7 @@ function makeBriefCard(){
       <div class="case-stamp">${L("Fortrolig","Classified","Fortruleg")}</div>
       <div class="evid__label">${L("Brifing","Briefing")}</div>
       <div class="evid__q">${esc(briefText)}</div>
-      ${state.mystery.intro ? `<div class="brief-rules"><b>${L("Slik spiller dere","How to play","Slik spelar de")}</b>${L("Ett bevis om gangen. Et hint legger 5 minutter til tiden, å gi opp legger til 10.","One clue at a time. A hint adds 5 minutes to your time, giving up adds 10.","Eitt bevis om gongen. Eit hint legg 5 minutt til tida, å gje opp legg til 10.")}</div>` : ""}
+      ${state.mystery.intro ? `<div class="brief-rules"><b>${L("Slik spiller dere","How to play","Slik spelar de")}</b>${L("Ett bevis om gangen. Et hint legger 5 minutter til tiden, å gi opp legger til 10.","One clue at a time. A hint adds 5 minutes to your time, giving up adds 10.","Eitt bevis om gongen. Eit hint legg 5 minutt til tida, å gje opp legg til 10.")}${state.mystery.penaltyPerWrong ? L(` Hvert feil svar legger til ${Math.round(state.mystery.penaltyPerWrong/60000)} minutt.`,` Each wrong answer adds ${Math.round(state.mystery.penaltyPerWrong/60000)} minute.`) : ""}</div>` : ""}
       <button class="brief-start" id="btn-brief-start">${L("Start etterforskningen","Start the investigation","Start etterforskinga")} ▸</button>
     </div>`;
   el.querySelector("#btn-brief-start").addEventListener("click", beginInvestigation);
@@ -390,7 +390,8 @@ function makeTaskCard(task, i){
   const lock = task.codeLock ? lockHTML(task.codeLock) : "";
   let inner;
   if(style==="photo"){
-    inner = `<div class="evid__pad"><div class="evid__photo"${state.mystery.boardArt && state.mystery.boardArt.cardPhoto ? ` style="background-image:linear-gradient(0deg,rgba(0,0,0,.55),transparent 35%),url('${state.mystery.boardArt.cardPhoto}');filter:sepia(.35)"` : ` data-decor="1"`} aria-hidden="true"></div><div class="evid__label">${label}</div>${q}${imgs}${audio}${lock}${interactive}</div><div class="evid__caption">${esc(caption)}</div>`;
+    const photoDiv = state.mystery.hideCardPhoto ? "" : `<div class="evid__photo"${state.mystery.boardArt && state.mystery.boardArt.cardPhoto ? ` style="background-image:linear-gradient(0deg,rgba(0,0,0,.55),transparent 35%),url('${state.mystery.boardArt.cardPhoto}');filter:sepia(.35)"` : ` data-decor="1"`} aria-hidden="true"></div>`;
+    inner = `<div class="evid__pad">${photoDiv}<div class="evid__label">${label}</div>${q}${imgs}${audio}${lock}${interactive}</div><div class="evid__caption">${esc(caption)}</div>`;
   } else if(style==="note"){
     inner = `<div class="evid__label">${label}</div>${q}${imgs}${audio}${lock}${interactive}`;
   } else {
@@ -596,7 +597,9 @@ function wireCard(el, task, i){
       }
     } else {
       input.classList.remove("right"); input.classList.add("wrong");
-      err.textContent = L("Feil svar. Prøv igjen.","Wrong answer. Try again.");
+      const wrongMs = (state.mystery && state.mystery.penaltyPerWrong) || 0;   // valgfritt per mysterium
+      if(wrongMs){ state.wrongCount = (state.wrongCount||0) + 1; SessionStore.save(); }
+      err.textContent = wrongMs ? L(`Feil svar, +${Math.round(wrongMs/60000)} min. Prøv igjen.`,`Wrong answer, +${Math.round(wrongMs/60000)} min. Try again.`) : L("Feil svar. Prøv igjen.","Wrong answer. Try again.");
       const firstMiss = giveup.style.display==="none";
       giveup.style.display=""; setTimeout(()=>input.classList.remove("wrong"),450);
       // På lange oppgaver ligger feltet og feilmeldingen under skjermkanten: flytt kameraet så laget ser at svaret var feil
@@ -1040,11 +1043,11 @@ async function finishGame(){
   clearInterval(state.timerInterval);
   SessionStore.clear();
   state.elapsed = (state.finishedAt || Date.now()) - state.startTime;
-  const penalty = state.hintsUsed*CONFIG.penaltyPerHint + state.gaveUpCount*CONFIG.penaltyPerGiveUp;
+  const penalty = state.hintsUsed*CONFIG.penaltyPerHint + state.gaveUpCount*CONFIG.penaltyPerGiveUp + (state.wrongCount||0)*((state.mystery && state.mystery.penaltyPerWrong)||0);
   const totalTime = state.elapsed + penalty;
-  const entry = { team:state.teamName, ...(state.players ? { players:state.players } : {}), time:state.elapsed, hints:state.hintsUsed, gaveUp:state.gaveUpCount, penalty, totalTime, date:new Date().toISOString().split("T")[0], taskStats:state.taskStats };
+  const entry = { team:state.teamName, ...(state.players ? { players:state.players } : {}), time:state.elapsed, hints:state.hintsUsed, gaveUp:state.gaveUpCount, ...(state.wrongCount ? { wrongAnswers:state.wrongCount } : {}), penalty, totalTime, date:new Date().toISOString().split("T")[0], taskStats:state.taskStats };
   try { await Storage.saveEntry(state.mysteryId, entry); } catch(e){ console.warn("save failed", e); }
-  const rec = { mysteryId:state.mysteryId, teamName:state.teamName, players:state.players||0, elapsed:state.elapsed, hintsUsed:state.hintsUsed, gaveUpCount:state.gaveUpCount, totalTime, solved:state.solved, ts:Date.now(), fbSent:false };
+  const rec = { mysteryId:state.mysteryId, teamName:state.teamName, players:state.players||0, elapsed:state.elapsed, hintsUsed:state.hintsUsed, gaveUpCount:state.gaveUpCount, wrongCount:state.wrongCount||0, totalTime, solved:state.solved, ts:Date.now(), fbSent:false };
   try { localStorage.setItem(RESULT_KEY, JSON.stringify(rec)); } catch(e){}
   await showResult(rec);
 }
@@ -1054,6 +1057,7 @@ async function showResult(rec){
   const parts=[];
   if(rec.hintsUsed>0) parts.push(`${rec.hintsUsed} ${L("hint","hints")}`);
   if(rec.gaveUpCount>0) parts.push(`${rec.gaveUpCount} ${L("gitt opp","given up")}`);
+  if(rec.wrongCount>0) parts.push(`${rec.wrongCount} ${L("feil svar","wrong answers")}`);
   $("#final-detail").textContent = parts.length ? `${fmtT(rec.elapsed)} + ${L("straff","penalty")} (${parts.join(" · ")})` : L("Ingen hint brukt","No hints used");
   $("#final-message").textContent = state.mystery.finalMessage || "";
   // alle belønninger (f.eks. rabattkuponger) samles her, ikke bare den fra siste bevis
@@ -1193,7 +1197,7 @@ async function openLeaderboard(){
   const filter = $("#lb-filter"); filter.innerHTML="";
   const lab = document.createElement("label"); lab.htmlFor="lb-select"; lab.textContent=L("Mysterium","Mystery","Mysterium");
   const sel = document.createElement("select"); sel.id="lb-select"; sel.className="lb__select";
-  const ms = visibleMysteries();
+  const ms = visibleMysteries().filter(m=> !m.unlisted || state.isAdmin);
   const dupes = new Set(ms.map(m=>getMystery(m).name).filter((n,i,a)=> a.indexOf(n)!==i));
   if(state.isAdmin){ const o=document.createElement("option"); o.value=""; o.textContent=L("Alle mysterier","All mysteries","Alle mysteria"); sel.appendChild(o); }
   const seen={};   // like navn skilles med et nøytralt nummer, aldri med ID-en (den kan være et kundenavn)
@@ -1480,7 +1484,7 @@ async function ebInit(){
 function resumeBoard(sess){
   const m = raw(sess.mysteryId); if(!m) return;
   state.mysteryId=sess.mysteryId; state.teamName=sess.teamName; state.players=sess.players||0; state.startTime=sess.startTime;
-  state.currentTask=sess.currentTask||0; state.hintsUsed=sess.hintsUsed||0; state.gaveUpCount=sess.gaveUpCount||0;
+  state.currentTask=sess.currentTask||0; state.hintsUsed=sess.hintsUsed||0; state.gaveUpCount=sess.gaveUpCount||0; state.wrongCount=sess.wrongCount||0;
   state.unlockedLocks = Array.isArray(sess.unlockedLocks) ? sess.unlockedLocks.slice() : [];
   state.timerVisible = sess.timerVisible!==false; state.mystery=getMystery(m); state.started=true;
   setLangFor(sess.mysteryId); applyChrome();

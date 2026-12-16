@@ -4,7 +4,7 @@ Bruk (fra Hotellmysteriet\\):
     python -X utf8 scripts\\barmysteriet_blokk.py Mysterier\\Barmysteriet\\barer\\test.json          # skriver blokken til skjermen
     python -X utf8 scripts\\barmysteriet_blokk.py Mysterier\\Barmysteriet\\barer\\test.json --insert # legger inn i script.js (erstatter hvis id finnes)
 
-Felt i JSON-filen: BARNAVN, BAR_ID, HUSETS_DRIKK, VARIANTER (liste), SKJULESTED, STIKKORD (liste på 3), STAMME (valgfri liste).
+Felt i JSON-filen: BARNAVN, BAR_ID, HUSETS_DRIKK, VARIANTER (liste), SKJULESTED, STIKKORD (liste på 3), STAMME (valgfri liste), SKJUL_I_LISTE (valgfri true: bare nås via ?m=, vises ikke i arkivlisten).
 Tekstene er hentet fra Mysterier\\Barmysteriet\\OPPGAVER-APP.md. Endrer du teksten der, endre den her også.
 """
 import json
@@ -30,7 +30,7 @@ Q1 = (
     "Hun trodde han ville ha noe å drikke. Spill av lydopptaket av avhøret hennes. Hva mente han?\n\n"
     "Er det bråkete? Hold telefonen tett mot øret, eller bruk øretelefoner."
 )
-H1 = "Kjell snakket ikke i ørska. Hør på opptaket en gang til, og sammenlign ordene han sa med menyen."
+H1 = "Kjell snakket ikke i ørska. Ordene han sa var: «{STIKKORD_1}», «{STIKKORD_2}», «det var i den», «{STIKKORD_3}». Finn raden på menyen som passer best."
 
 Q2 = (
     "Behold konvolutt 1.\n\nKjell sparte på alle kvitteringer. En kopi av rørleggerens arbeidsordre fra den kvelden "
@@ -77,6 +77,8 @@ def js(s):
 def fyll(tekst, f):
     for k in ("BARNAVN", "HUSETS_DRIKK", "SKJULESTED", "BAR_ID"):
         tekst = tekst.replace("{" + k + "}", f[k])
+    for i, ord_ in enumerate(f.get("STIKKORD", []), start=1):
+        tekst = tekst.replace("{STIKKORD_" + str(i) + "}", ord_)
     return tekst
 
 
@@ -97,6 +99,9 @@ def lag_blokk(f):
         "        {",
         f'            id: {js("barmysteriet-" + f["BAR_ID"])},',
         f'            name: {js("Siste runde på " + f["BARNAVN"])},',
+        *(["            unlisted: true,"] if f.get("SKJUL_I_LISTE") else []),
+        "            hideCardPhoto: true,",
+        "            penaltyPerWrong: 60000,",
         f"            intro: {js(fyll(INTRO, f))},",
         "            tasks: [",
         "                {",
@@ -104,7 +109,7 @@ def lag_blokk(f):
         f"                    answer: {js(svar1)},",
         f"                    answerContains: {js(stamme)},",
         '                    rejectContains: ["ikke"],',
-        f"                    hint: {js(H1)},",
+        f"                    hint: {js(fyll(H1, f))},",
         f'                    audio: {{ src: {js(lyd)}, label: "Spill av lydopptaket", playingLabel: "Spiller av...", divider: "Lydopptak: Sara Moe" }}',
         "                },",
         "                {",
