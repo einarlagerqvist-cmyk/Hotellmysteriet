@@ -4,7 +4,7 @@ Bruk (fra Hotellmysteriet\\):
     python -X utf8 scripts\\barmysteriet_blokk.py Mysterier\\Barmysteriet\\barer\\test.json          # skriver blokken til skjermen
     python -X utf8 scripts\\barmysteriet_blokk.py Mysterier\\Barmysteriet\\barer\\test.json --insert # legger inn i script.js (erstatter hvis id finnes)
 
-Felt i JSON-filen: BARNAVN, BAR_ID, HUSETS_DRIKK, VARIANTER (liste), SKJULESTED, STIKKORD (liste på 3).
+Felt i JSON-filen: BARNAVN, BAR_ID, HUSETS_DRIKK, VARIANTER (liste), SKJULESTED, STIKKORD (liste på 3), STAMME (valgfri liste).
 Tekstene er hentet fra Mysterier\\Barmysteriet\\OPPGAVER-APP.md. Endrer du teksten der, endre den her også.
 """
 import json
@@ -27,16 +27,20 @@ INTRO = (
 
 Q1 = (
     "Åpne konvolutt 1.\n\nKjell rakk å si noen få ord til Sara før han døde. "
-    "Hun trodde han ville ha noe å drikke. Spill av lydopptaket av avhøret hennes. Hva mente han?"
+    "Hun trodde han ville ha noe å drikke. Spill av lydopptaket av avhøret hennes. Hva mente han?\n\n"
+    "Er det bråkete? Hold telefonen tett mot øret, eller bruk øretelefoner."
 )
 H1 = "Kjell snakket ikke i ørska. Hør på opptaket en gang til, og sammenlign ordene han sa med menyen."
 
 Q2 = (
     "Behold konvolutt 1.\n\nKjell sparte på alle kvitteringer. En kopi av rørleggerens arbeidsordre fra den kvelden "
     "ligger {SKJULESTED}. Finn den, ta med én kopi til bordet og la resten ligge til neste lag.\n\n"
-    "Én av de avhørte lyver om hvor hen var den kvelden. Hvem?"
+    "Én av de avhørte forklarer seg om hvor hen var den kvelden på en måte som arbeidsordren motbeviser. Hvem?"
 )
 A2 = ["Tommy Lund", "Tommy", "Lund", "tommylund", "trubaduren", "Tommy Trubaduren Lund"]
+# Fritekst: godta setninger som «Det er Tommy», avvis navn på andre og negasjoner («ikke Tommy»).
+A2_CONTAINS = ["tommy", "lund", "trubadur"]
+A2_REJECT = ["ikke", "line", "brekke", "sara", "moe", "adrian", "vik", "arne", "solberg", "fredrik", "kjell"]
 H2 = "Sjekk hva alle sier de gjorde mellom 22:15 og 23:50, og sammenlign med arbeidsordren dere fant."
 
 Q3 = (
@@ -44,6 +48,8 @@ Q3 = (
     "Hvem drepte Kjell Aas?"
 )
 A3 = ["Line Brekke", "Line", "Brekke", "linebrekke"]
+A3_CONTAINS = ["line"]
+A3_REJECT = ["tommy", "lund", "trubadur", "ikke", "fredrik", "sara", "moe", "adrian", "vik", "arne", "solberg", "kjell"]
 H3 = "Se på datoene. Hva visste politiet, og når visste de det?"
 
 FINAL = (
@@ -83,6 +89,9 @@ def lag_blokk(f):
     if not re.fullmatch(r"[a-z0-9-]+", f["BAR_ID"]):
         sys.exit("BAR_ID: bare små bokstaver, tall og bindestrek")
     svar1 = [f["HUSETS_DRIKK"]] + list(f["VARIANTER"])
+    # STAMME (valgfri): ord som skal godtas når de står hvor som helst i svaret («drinken Bivokteren»).
+    # Velg stammer som ikke finnes i navnet på andre rader på menyen. Standard: drikkens eget navn i små bokstaver.
+    stamme = [s.lower() for s in f.get("STAMME", [f["HUSETS_DRIKK"]])]
     lyd = f"audio/barmysteriet/{f['BAR_ID']}/sara-siste-ord.mp3"
     rader = [
         "        {",
@@ -93,18 +102,23 @@ def lag_blokk(f):
         "                {",
         f"                    question: {js(Q1)},",
         f"                    answer: {js(svar1)},",
+        f"                    answerContains: {js(stamme)},",
+        '                    rejectContains: ["ikke"],',
         f"                    hint: {js(H1)},",
         f'                    audio: {{ src: {js(lyd)}, label: "Spill av lydopptaket", playingLabel: "Spiller av...", divider: "Lydopptak: Sara Moe" }}',
         "                },",
         "                {",
         f"                    question: {js(fyll(Q2, f))},",
         f"                    answer: {js(A2)},",
+        f"                    answerContains: {js(A2_CONTAINS)},",
+        f"                    rejectContains: {js(A2_REJECT)},",
         f"                    hint: {js(H2)}",
         "                },",
         "                {",
         f"                    question: {js(Q3)},",
         f"                    answer: {js(A3)},",
-        '                    rejectContains: ["tommy", "lund"],',
+        f"                    answerContains: {js(A3_CONTAINS)},",
+        f"                    rejectContains: {js(A3_REJECT)},",
         f"                    hint: {js(H3)}",
         "                }",
         "            ],",

@@ -1987,20 +1987,25 @@ const CONFIG = {
             intro: "Sett dere godt inn i saken. Les gjennom alle sidene dere får utdelt, dere vil trenge dem.\n\nNatt til lørdag 14. november ble barsjef Kjell Aas funnet døende bak disken på Testbaren. I 25 år hadde han stått her, husket hva alle drakk og visst hva alle skjulte. Nå er han død, og politiet mistenker gift.\n\nFem personer var på stedet den kvelden. Alle hadde en grunn til å være lei av Kjell. Én av dem hadde en grunn til å drepe ham. Baren er stengt, glassene er tomme, og det er opp til dere å finne ut hva som skjedde i siste runde.",
             tasks: [
                 {
-                    question: "Åpne konvolutt 1.\n\nKjell rakk å si noen få ord til Sara før han døde. Hun trodde han ville ha noe å drikke. Spill av lydopptaket av avhøret hennes. Hva mente han?",
+                    question: "Åpne konvolutt 1.\n\nKjell rakk å si noen få ord til Sara før han døde. Hun trodde han ville ha noe å drikke. Spill av lydopptaket av avhøret hennes. Hva mente han?\n\nEr det bråkete? Hold telefonen tett mot øret, eller bruk øretelefoner.",
                     answer: ["Bivokteren", "Husets Bivokteren", "Bivokter", "Husets Bivokter", "Bivokteren cocktail"],
+                    answerContains: ["bivokter"],
+                    rejectContains: ["ikke"],
                     hint: "Kjell snakket ikke i ørska. Hør på opptaket en gang til, og sammenlign ordene han sa med menyen.",
                     audio: { src: "audio/barmysteriet/test/sara-siste-ord.mp3", label: "Spill av lydopptaket", playingLabel: "Spiller av...", divider: "Lydopptak: Sara Moe" }
                 },
                 {
-                    question: "Behold konvolutt 1.\n\nKjell sparte på alle kvitteringer. En kopi av rørleggerens arbeidsordre fra den kvelden ligger teipet under den tredje krakken fra venstre ved disken. Finn den, ta med én kopi til bordet og la resten ligge til neste lag.\n\nÉn av de avhørte lyver om hvor hen var den kvelden. Hvem?",
+                    question: "Behold konvolutt 1.\n\nKjell sparte på alle kvitteringer. En kopi av rørleggerens arbeidsordre fra den kvelden ligger teipet bak speilet ved garderoben. Finn den, ta med én kopi til bordet og la resten ligge til neste lag.\n\nÉn av de avhørte forklarer seg om hvor hen var den kvelden på en måte som arbeidsordren motbeviser. Hvem?",
                     answer: ["Tommy Lund", "Tommy", "Lund", "tommylund", "trubaduren", "Tommy Trubaduren Lund"],
+                    answerContains: ["tommy", "lund", "trubadur"],
+                    rejectContains: ["ikke", "line", "brekke", "sara", "moe", "adrian", "vik", "arne", "solberg", "fredrik", "kjell"],
                     hint: "Sjekk hva alle sier de gjorde mellom 22:15 og 23:50, og sammenlign med arbeidsordren dere fant."
                 },
                 {
                     question: "Åpne konvolutt 2.\n\nTommy løy for å skjule noe. Én av de avhørte vet noe ingen andre kunne vite. Hvem drepte Kjell Aas?",
                     answer: ["Line Brekke", "Line", "Brekke", "linebrekke"],
-                    rejectContains: ["tommy", "lund"],
+                    answerContains: ["line"],
+                    rejectContains: ["tommy", "lund", "trubadur", "ikke", "fredrik", "sara", "moe", "adrian", "vik", "arne", "solberg", "kjell"],
                     hint: "Se på datoene. Hva visste politiet, og når visste de det?"
                 }
             ],
