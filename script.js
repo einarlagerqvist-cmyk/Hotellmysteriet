@@ -1926,55 +1926,55 @@ const CONFIG = {
                     answer: ["vinduet", "glasskårene", "glasset utenfor"],
                     answerContains: ["vindu", "glass"],
                     rejectContains: ["ikkevindu", "ikkeglass"],
-                    hint: "Se på fotografiet av det knuste vinduet og beslagsrapporten. Hvor havnet glasset, og hva betyr det for et innbrudd?",
+                    hint: "Sammenlign lensmannens vurdering med resten av det han selv har notert.",
                     explanation: "Glasskårene ligger utenfor vinduet. Et innbrudd utenfra ville knust glasset innover, så scenen er iscenesatt. Da kan heller ikke det knuste lommeuret stoles på."
                 },
                 {
-                    question: "Åpne konvolutt 2.\n\nI notisboken skriver konsulen at «Selskapet» skal slippes ut lørdag kveld, og at seks kasser kommer med båten.\n\nHvem eller hva er «Selskapet»?",
+                    question: "Åpne konvolutt 2.\n\nKonsulen ventet «Selskapet» lørdag.\n\nHvem eller hva er «Selskapet»?",
                     answer: ["rotter", "rotte", "rottene", "skadedyr"],
                     answerContains: ["rotte", "rotta", "skadedyr", "gnager"],
-                    hint: "Se hva avisen skriver om Fjordheim, og sammenlign med hva konsulen skriver om hotellene i notisboken.",
+                    hint: "Konsulen har gjort dette før. Finn ut hvordan det gikk sist.",
                     explanation: "«Selskapet» er rotter. Heggelund slapp rotter løs på hoteller for å ødelegge ryktet og presse prisen, og kjøpte dem billig etter konkursen. Nordlys (1894) og Fjordheim (1896) endte begge hos ham. På Sandven skulle seks kasser komme lørdag 28. august, samme dag som fristen han hadde gitt Nils. Han hadde lovet 55 000 i juli og la frem 22 000, under hotellets gjeld på ca. 40 000."
                 },
                 {
-                    question: "Behold konvolutt 2, dere trenger ingen ny ennå.\n\nNoen forsøkte å brenne en lapp på hotellet i går, men ilden ga opp før papiret gjorde det. Lensmannen har ikke sett i peisen i Damesalongen.\n\nFinn lappen. Hvem later den til å være fra?",
+                    question: "Behold konvolutt 2, dere trenger ingen ny ennå.\n\nNoen forsøkte å brenne en lapp på hotellet i går, men ilden ga opp før papiret gjorde det. Lensmannen har ikke sett i peisen i Damesalongen.\n\nFinn lappen. Hvem har undertegnet den?",
                     answer: ["Nils", "Nils Sandven", "Sandven", "direktøren", "N. S."],
                     answerContains: ["nils", "sandven", "direktør", "n.s"],
-                    hint: "Let nede i asken i den kalde peisen. Se på initialene nederst på lappen, og sammenlign med navnene i avhørene.",
+                    hint: "Ikke alt brant. Se nederst på det dere finner, og tenk gjennom hvem i saken det kan være.",
                     explanation: "Lappen er signert N. S. og lokker Heggelund alene til Sjøhuset med løfte om å signere kontrakten. Den later til å komme fra Nils Sandven."
                 },
                 {
-                    question: "Behold fortsatt konvolutt 2.\n\nLommeuret fra åstedet ble sendt tilbake til hotellet sammen med konsulens eiendeler, men siden saken ble lukket, har det forsvunnet.\n\nFinn uret. Hvilket klokkeslett viser det?",
+                    question: "Behold fortsatt konvolutt 2.\n\nLommeuret fra åstedet ble sendt tilbake til hotellet sammen med konsulens eiendeler, men siden saken ble lukket, har det forsvunnet. Ingen har tenkt på å lete i det gamle utskårne skapet ved konferanseavdelingen.\n\nFinn uret. Hvilket klokkeslett viser det?",
                     answer: ["21:32", "21.32", "2132", "9:32", "9.32", "932", "kl. 21:32", "klokken 21:32"],
                     answerContains: ["21:32", "21.32", "2132", "9:32", "9.32", "tominutterover", "toover"],
                     rejectContains: ["ikke"],
-                    hint: "Uret er gjemt et sted på hotellet. Se etter et gammelt skap med skuffer.",
+                    hint: "Trekk ut skuffene, særlig de nederste.",
                     explanation: "Uret står stille på 21:32, med knust glass. Det var dette tidspunktet lensmannen bygde innbruddsteorien på. Men dere vet allerede at åstedet er iscenesatt.",
                     followUp: {
-                        question: "Uret viser 21:32, men dere vet at åstedet er iscenesatt. Etter hvilket klokkeslett må Heggelund ha blitt drept?",
+                        question: "Lensmannen bygger tidspunktet på dette uret. Når ble Heggelund egentlig sist sett i live?",
                         answer: ["ti", "10", "22", "klokken ti", "klokka ti", "kl. ti", "kl ti", "etter ti", "etter klokken ti",
                                  "22:00", "22.00", "2200", "kl. 22", "kl 22", "klokken 22", "etter 22", "10:00", "10.00"],
                         answerContains: ["klokkenti", "klokkati", "kl.ti", "klti", "etterti", "22:00", "22.00", "2200",
                                          "kl.22", "kl22", "klokken22", "klokka22", "etter22", "10:00", "10.00", "lykten", "lykta"],
                         rejectContains: ["ikketi", "ikke22", "halv", "22:3", "22.3", "2230", "10:3", "10.3", "21:3", "21.3"],
-                        hint: "Se på lyset da konsulen sist ble sett i live.",
+                        hint: "Én så ham, men sier ikke når. En annen forteller det uten å vite det.",
                         explanation: "Marit tente lykten på bryggen klokken ti, og Whitcombe så konsulen stå i døren til Sjøhuset under lykten. Han levde altså etter klokken ti, lenge etter 21:32. Uret ble stilt tilbake for å gi innbruddet et falskt tidspunkt."
                     }
                 },
                 {
-                    question: "Åpne konvolutt 3.\n\nLappen er signert N. S., men noen andre enn Nils kan ha skrevet den. Hvem drepte Heggelund?",
+                    question: "Åpne konvolutt 3.\n\nNå har dere alt dere trenger. Hvem drepte Heggelund?",
                     answer: ["Kristoffer Berge", "Kristoffer Berg", "Kristoffer", "Berge", "Berg"],
                     answerContains: ["kristoffer", "berge", "bestyreren", "bestyrer i", "bestyrer på", "bestyrer av",
                                      "bestyrer berge", "sjøhusbestyrer", "underbestyrer", "k.b"],
                     rejectContains: ["ikkekristoffer", "ikkeberge", "ikkebestyrer", "hotelbestyrer", "hotellbestyrer"],
-                    hint: "Snu lappen fra peisen. Hvor kommer papiret fra, og hvem hadde det etter klokken åtte?",
+                    hint: "Dere har ikke sett alt lappen fra peisen har å fortelle. Sammenlign den med det nye i konvolutt 3.",
                     explanation: "Baksiden av lappen begynner med «Transport fra forr. Side: 14,35», og det er nøyaktig summen nederst på siden for 23. august i Sjøhusets kassebok. Arket som mangler etter den siden, er lappen. Transporten ble ført da Berge gjorde opp kassen ved stengetid klokken åtte, og deretter låste han boken inn i kammerset sitt, der ingen andre har nøkkel. Bare han kunne rive ut arket den kvelden. Den som skrev lappen, møtte Heggelund halv elleve og tok lappen fra ham etterpå.",
                     followUp: {
-                        question: "Berge sa han aldri hadde sett Heggelund før. Hva hadde konsulen tatt fra ham?",
+                        question: "Hva hadde Heggelund tatt fra ham?",
                         answer: ["Fjordheim", "Hotel Fjordheim", "jobben", "jobben hans", "stillingen", "stillingen hans",
                                  "arbeidet", "levebrødet", "hotellet", "rottene", "rotter"],
                         answerContains: ["fjordheim", "jobb", "stilling", "oppsagt", "arbeid", "levebrød", "rotte", "underbestyrer"],
-                        hint: "Les søknaden igjen, og sammenlign med avisen fra september 1896 og notisboken.",
+                        hint: "Finn ut hvor Berge var før han kom til Sandven, og hva som skjedde der.",
                         explanation: "Berge var underbestyrer på Hotel Fjordheim. Heggelund slapp rotter løs der («Fjordheim 96: fungerte bedre»), kjøpte hotellet på tvangsauksjon, og personalet ble oppsagt med øyeblikkelig virkning. Berge mistet stillingen, og er i dag enkemann."
                     }
                 }
