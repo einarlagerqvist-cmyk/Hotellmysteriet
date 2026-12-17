@@ -2103,11 +2103,18 @@ const CONFIG = {
                     audio: { src: "audio/barmysteriet/test/sara-siste-ord.mp3", label: "Spill av lydopptaket", playingLabel: "Spiller av...", divider: "Lydopptak: Sara Moe" }
                 },
                 {
-                    question: "Behold konvolutt 1.\n\nKjell sparte på alle kvitteringer. En kopi av rørleggerens arbeidsordre fra den kvelden ligger teipet bak speilet ved garderoben. Finn den, ta med én kopi til bordet og la resten ligge til neste lag.\n\nÉn av de avhørte lyver i avhøret sitt. Hvem?",
+                    question: "Behold konvolutt 1.\n\nKjell sparte på alle kvitteringer. En kopi av rørleggerens arbeidsordre og to andre lapper fra den kvelden ligger teipet bak speilet ved garderoben. Finn dem, ta med ett sett til bordet og la resten ligge til neste lag.\n\nÉn av de avhørte lyver i avhøret sitt. Hvem?",
                     answer: ["Tommy Lund", "Tommy", "Lund", "tommylund", "trubaduren", "Tommy Trubaduren Lund"],
                     answerContains: ["tommy", "lund", "trubadur"],
                     rejectContains: ["ikke", "line", "brekke", "sara", "moe", "adrian", "vik", "arne", "solberg", "fredrik", "kjell"],
                     hint: "Sjekk hva alle sier de gjorde mellom 22:15 og 23:50, og sammenlign med arbeidsordren dere fant."
+                },
+                {
+                    question: "Se på de to andre lappene fra Kjell.\n\nLine sendte tilbake to glass vin, og dem betalte hun ikke for. Det tredje drakk hun opp. Før hun gikk, betalte hun kontant. Hvem spanderte hun på?",
+                    answer: ["Tommy Lund", "Tommy", "Lund", "tommylund", "trubaduren", "Tommy Trubaduren Lund"],
+                    answerContains: ["tommy", "lund", "trubadur"],
+                    rejectContains: ["ikke", "sara", "moe", "adrian", "vik", "arne", "solberg", "fredrik", "kjell"],
+                    hint: "Regn ut hva Line betalte til sammen, og trekk fra hennes eget glass. Kjell visste hva alle drakk."
                 },
                 {
                     question: "Åpne konvolutt 2.\n\nTommy løy for å skjule noe. Én av de avhørte vet noe ingen andre kunne vite. Hvem drepte Kjell Aas?",
@@ -2115,10 +2122,8 @@ const CONFIG = {
                     answerContains: ["line"],
                     rejectContains: ["tommy", "lund", "trubadur", "ikke", "fredrik", "sara", "moe", "adrian", "vik", "arne", "solberg", "kjell"],
                     hint: "Se på datoene. Hva visste politiet, og når visste de det?",
-                    // call: telefonen ringer i det laget går videre til dette beviset. audio: samme beskjed kan spilles på nytt på kortet.
                     call: { title: "Telefonsvareren", context: "Politiet har fått låst opp Kjells telefon. Én beskjed fra natt til lørdag kl. 01:32 er ikke avspilt.", ring: "audio/barmysteriet/felles/ringetone.mp3" },
-                    audio: { src: "audio/barmysteriet/felles/adrian-beskjed.mp3?v=2", label: "Hør beskjeden", divider: "Kjells telefon · 01:32",
-                        transcript: "Det er Adrian. Du svarte ikke da jeg sa ha det, så du får det her i stedet. Suppe, sa du. Foran hele baren. Det var siste gang. For på mandag har jeg snakket med Fredrik. Og da er det jeg som står bak den disken. Din bitre gamle drittsekk." }
+                    audio: { src: "audio/barmysteriet/felles/adrian-beskjed.mp3?v=2", label: "Hør beskjeden", divider: "Kjells telefon · 01:32", transcript: "Det er Adrian. Du svarte ikke da jeg sa ha det, så du får det her i stedet. Suppe, sa du. Foran hele baren. Det var siste gang. For på mandag har jeg snakket med Fredrik. Og da er det jeg som står bak den disken. Din bitre gamle drittsekk." }
                 }
             ],
             finalMessage: "Mysteriet er løst: Gratulerer, etterforskere!\n\nDen skyldige er Line Brekke, kona til eieren av Testbaren. Siden i sommer hadde hun et hemmelig forhold til trubaduren Tommy Lund, som selv har kone hjemme. Onsdag kveld kom Kjell inn på bakrommet og så dem sammen. Han var Fredrik Brekkes bestevenn og forlover, og han ga Line et valg: enten fortalte hun det selv når Fredrik kom hjem lørdag, eller så gjorde Kjell det. Ektepakten betydde at Line ville sitte igjen uten noe.\n\nFredag kveld lot hun som hun gikk hjem 22:40, men kom inn igjen bakveien og møtte Tommy på bakrommet i pausen hans. Da Tommy gikk tilbake på scenen, listet hun seg inn på Kjells kontor og dryppet ekstrakt av stormhatt fra sin egen hage i glasset hans. Etter stengetid skjenket Kjell seg sin faste Bivokteren i glasset, som han hadde gjort hver kveld i årevis. Hans siste ord var et forsøk på å si hva han hadde drukket.\n\nTommy løy om herretoalettet for å skjule forholdet for kona si, ikke for å dekke over et drap. Men Line var ikke forsiktig nok. I tilleggsavhøret søndag sa hun ordet «stormhatt», mer enn et døgn før politiet selv fikk vite hva giften var. Det kunne bare den som ga ham den vite.\n\nSara lånte fra tipskrukka, Adrian ville ha jobben, og Arne skyldte for mye. Men ingen av dem drepte Kjell.\n\nSkål for Kjell, og takk for strålende etterforskning!"

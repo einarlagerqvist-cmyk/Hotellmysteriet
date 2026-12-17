@@ -5,11 +5,14 @@ Bruk (fra Hotellmysteriet\\):
     python -X utf8 scripts\\barmysteriet_blokk.py Mysterier\\Barmysteriet\\barer\\test.json --insert # legger inn i script.js (erstatter hvis id finnes)
 
 Felt i JSON-filen: BARNAVN, BAR_ID, HUSETS_DRIKK, VARIANTER (liste), SKJULESTED, STIKKORD (liste på 3), STAMME (valgfri liste), SKJUL_I_LISTE (valgfri true: bare nås via ?m=, vises ikke i arkivlisten).
+Til regneoppgaven (oppgave 3): PRIS_VIN (ett glass), SPANDERT_DRIKK (Tommys drikk, ikke HUSETS_DRIKK), MENYPRISER (prisen på ALLE rader på menyen).
+Skriptet sjekker at beløpet bare kan settes sammen på én måte og skriver ut tallene til kassalappen.
 Tekstene er hentet fra Mysterier\\Barmysteriet\\OPPGAVER-APP.md. Endrer du teksten der, endre den her også.
 """
 import json
 import re
 import sys
+from itertools import combinations_with_replacement
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -33,8 +36,8 @@ Q1 = (
 H1 = "Kjell snakket ikke i ørska. Ordene han sa var: «{STIKKORD_1}», «{STIKKORD_2}», «det var i den», «{STIKKORD_3}». Finn raden på menyen som passer best."
 
 Q2 = (
-    "Behold konvolutt 1.\n\nKjell sparte på alle kvitteringer. En kopi av rørleggerens arbeidsordre fra den kvelden "
-    "ligger {SKJULESTED}. Finn den, ta med én kopi til bordet og la resten ligge til neste lag.\n\n"
+    "Behold konvolutt 1.\n\nKjell sparte på alle kvitteringer. En kopi av rørleggerens arbeidsordre og to andre lapper fra den kvelden "
+    "ligger {SKJULESTED}. Finn dem, ta med ett sett til bordet og la resten ligge til neste lag.\n\n"
     "Én av de avhørte lyver i avhøret sitt. Hvem?"
 )
 A2 = ["Tommy Lund", "Tommy", "Lund", "tommylund", "trubaduren", "Tommy Trubaduren Lund"]
@@ -42,6 +45,16 @@ A2 = ["Tommy Lund", "Tommy", "Lund", "tommylund", "trubaduren", "Tommy Trubadure
 A2_CONTAINS = ["tommy", "lund", "trubadur"]
 A2_REJECT = ["ikke", "line", "brekke", "sara", "moe", "adrian", "vik", "arne", "solberg", "fredrik", "kjell"]
 H2 = "Sjekk hva alle sier de gjorde mellom 22:15 og 23:50, og sammenlign med arbeidsordren dere fant."
+
+# Regneoppgaven: kassalappen og Kjells huskeliste ligger sammen med arbeidsordren. Teksten er lik for alle barer,
+# bare tallene på lappen og drikkene på lista byttes (se PAKKEARK.md).
+QS = (
+    "Se på de to andre lappene fra Kjell.\n\n"
+    "Line sendte tilbake to glass vin, og dem betalte hun ikke for. Det tredje drakk hun opp. "
+    "Før hun gikk, betalte hun kontant. Hvem spanderte hun på?"
+)
+AS_REJECT = ["ikke", "sara", "moe", "adrian", "vik", "arne", "solberg", "fredrik", "kjell"]
+HS = "Regn ut hva Line betalte til sammen, og trekk fra hennes eget glass. Kjell visste hva alle drakk."
 
 Q3 = (
     "Åpne konvolutt 2.\n\nTommy løy for å skjule noe. Én av de avhørte vet noe ingen andre kunne vite. "
@@ -51,7 +64,7 @@ A3 = ["Line Brekke", "Line", "Brekke", "linebrekke"]
 A3_CONTAINS = ["line"]
 A3_REJECT = ["tommy", "lund", "trubadur", "ikke", "fredrik", "sara", "moe", "adrian", "vik", "arne", "solberg", "kjell"]
 H3 = "Se på datoene. Hva visste politiet, og når visste de det?"
-# Telefonsvareren som ringer før oppgave 3 (blindspor mot Adrian). Lik for alle barer, ingen barnavn i opptaket.
+# Telefonsvareren som ringer før siste oppgave (blindspor mot Adrian). Lik for alle barer, ingen barnavn i opptaket.
 CALL3 = 'call: { title: "Telefonsvareren", context: "Politiet har fått låst opp Kjells telefon. Én beskjed fra natt til lørdag kl. 01:32 er ikke avspilt.", ring: "audio/barmysteriet/felles/ringetone.mp3" },'
 AUDIO3 = 'audio: { src: "audio/barmysteriet/felles/adrian-beskjed.mp3?v=2", label: "Hør beskjeden", divider: "Kjells telefon · 01:32", transcript: "Det er Adrian. Du svarte ikke da jeg sa ha det, så du får det her i stedet. Suppe, sa du. Foran hele baren. Det var siste gang. For på mandag har jeg snakket med Fredrik. Og da er det jeg som står bak den disken. Din bitre gamle drittsekk." }'
 
@@ -83,6 +96,32 @@ def fyll(tekst, f):
     for i, ord_ in enumerate(f.get("STIKKORD", []), start=1):
         tekst = tekst.replace("{STIKKORD_" + str(i) + "}", ord_)
     return tekst
+
+
+def regnestykke(f):
+    """Kassalappen: Line betaler 500 kontant. Vekslepengene må gi nøyaktig én løsning på menyen."""
+    for k in ("PRIS_VIN", "SPANDERT_DRIKK", "MENYPRISER"):
+        if k not in f:
+            sys.exit(f"Mangler felt i JSON: {k}")
+    priser = f["MENYPRISER"]
+    if f["SPANDERT_DRIKK"] == f["HUSETS_DRIKK"]:
+        sys.exit("SPANDERT_DRIKK kan ikke være HUSETS_DRIKK")
+    if f["SPANDERT_DRIKK"] not in priser:
+        sys.exit("SPANDERT_DRIKK må stå i MENYPRISER, skrevet likt")
+    vin, spandert = f["PRIS_VIN"], priser[f["SPANDERT_DRIKK"]]
+    sum_ = vin + spandert
+    if vin not in priser.values():
+        sys.exit("PRIS_VIN finnes ikke i MENYPRISER")
+    like = [navn for navn, pris in priser.items() if pris == spandert]
+    if len(like) != 1:
+        sys.exit(f"Flere drikker koster {spandert}: {like}. Velg en annen SPANDERT_DRIKK")
+    for antall in range(1, 5):
+        for valg in combinations_with_replacement(priser, antall):
+            if sum(priser[v] for v in valg) == sum_ and not (antall == 2 and spandert in [priser[v] for v in valg] and vin in [priser[v] for v in valg]):
+                sys.exit(f"{sum_} kr kan også bli {list(valg)}. Velg en annen SPANDERT_DRIKK")
+    if sum_ >= 500:
+        sys.exit("Vin og spandert drikk må koste under 500 kr til sammen")
+    return 500 - sum_
 
 
 def lag_blokk(f):
@@ -121,6 +160,13 @@ def lag_blokk(f):
         f"                    answerContains: {js(A2_CONTAINS)},",
         f"                    rejectContains: {js(A2_REJECT)},",
         f"                    hint: {js(H2)}",
+        "                },",
+        "                {",
+        f"                    question: {js(QS)},",
+        f"                    answer: {js(A2)},",
+        f"                    answerContains: {js(A2_CONTAINS)},",
+        f"                    rejectContains: {js(AS_REJECT)},",
+        f"                    hint: {js(HS)}",
         "                },",
         "                {",
         f"                    question: {js(Q3)},",
@@ -166,7 +212,9 @@ def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     f = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+    tilbake = regnestykke(f)
     rader = lag_blokk(f)
+    print(f"Kassalapp: Betalt kontant 500, tilbake {tilbake}. Huskeliste: Tommy = {f['SPANDERT_DRIKK']}", file=sys.stderr)
     if "--insert" in sys.argv:
         print(f"barmysteriet-{f['BAR_ID']}: {sett_inn(rader, f['BAR_ID'])} i script.js")
     else:
