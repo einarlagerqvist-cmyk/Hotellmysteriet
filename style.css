@@ -612,3 +612,24 @@ button{ font-family:inherit; cursor:pointer; border:none; background:none; color
 .note__team{ font-family:'Special Elite',monospace; font-size:.54rem; letter-spacing:.1em; text-transform:uppercase; color:#5a4a2c; }
 
 @media (prefers-reduced-motion:reduce){ *{ animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.12s !important; } .strings path.draw{ stroke-dashoffset:0; } .bar__fill{ transition:none; } }
+
+/* innkommende beskjed (task.call) og teksten under lydkortet */
+.card-audio__more,.call__more{ display:block; margin:8px auto 0; padding:6px 10px; font-family:'Special Elite',monospace; font-size:.76rem; letter-spacing:.06em; text-decoration:underline; }
+.card-audio__more{ color:var(--ink-soft); }
+.card-audio__text{ margin-top:8px; font-family:'Newsreader',Georgia,serif; font-style:italic; font-size:.92rem; line-height:1.5; color:var(--ink); text-align:left; }
+.call{ position:fixed; inset:0; z-index:105; display:none; align-items:safe center; justify-content:center; overflow-y:auto; padding:24px; background:rgba(14,8,3,.98); }
+.call.is-open{ display:flex; animation:fade .22s var(--ease); }
+.call__phone{ width:min(100%,340px); margin:auto 0; text-align:center; color:var(--paper); }
+.call__ring{ width:88px; height:88px; margin:0 auto 18px; display:flex; align-items:center; justify-content:center; border-radius:50%; border:2px solid var(--paper-edge); font-size:2.6rem; line-height:1; }
+.call.is-ringing .call__ring{ animation:callShake 1.6s ease-in-out infinite; }
+@keyframes callShake{ 0%,55%,100%{ transform:rotate(0); } 5%,15%,25%,35%,45%{ transform:rotate(-14deg); } 10%,20%,30%,40%,50%{ transform:rotate(14deg); } }
+.call__title{ font-family:'Playfair Display',serif; font-size:1.7rem; font-weight:600; }
+.call__status{ margin-top:4px; font-family:'Special Elite',monospace; font-size:.9rem; letter-spacing:.08em; color:#e0b062; }
+.call__context{ margin:16px 0 20px; font-family:'Newsreader',Georgia,serif; font-size:1.02rem; line-height:1.55; }
+.call__text{ margin:0 0 20px; padding:14px 16px; border-radius:6px; background:var(--paper); color:var(--ink); font-family:'Newsreader',Georgia,serif; font-style:italic; font-size:1rem; line-height:1.55; text-align:left; }
+.call__answer,.call__end{ display:block; width:100%; padding:15px; border-radius:40px; font-family:'Special Elite',monospace; font-size:.95rem; letter-spacing:.08em; }
+.call__answer{ background:var(--cleared); border:1px solid var(--cleared); color:#fff; }
+.call__more{ color:var(--paper-edge); margin-bottom:8px; }
+.call__more[hidden]{ display:none; }
+.call__end{ margin-top:6px; background:transparent; border:1px solid var(--paper-edge); color:var(--paper); }
+@media (prefers-reduced-motion:reduce){ .call.is-open,.call.is-ringing .call__ring{ animation:none; } }

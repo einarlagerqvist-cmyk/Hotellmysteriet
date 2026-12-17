@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Special+Elite&family=Caveat:wght@600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20261214b">
+<link rel="stylesheet" href="style.css?v=20261217b">
 </head>
 <body>
 <div class="app">
@@ -144,6 +144,20 @@
     </div></div>
   </section>
 
+  <!-- Innkommende beskjed: task.call i script.js -->
+  <div id="call" class="call" role="dialog" aria-modal="true" aria-labelledby="call-title" aria-describedby="call-context">
+    <div class="call__phone">
+      <div class="call__ring" aria-hidden="true">✆</div>
+      <h2 class="call__title" id="call-title"></h2>
+      <p class="call__status" id="call-status" role="status" aria-live="polite"></p>
+      <p class="call__context" id="call-context"></p>
+      <p class="call__text" id="call-text" hidden></p>
+      <button type="button" class="call__answer" id="call-play"></button>
+      <button type="button" class="call__more" id="call-read"></button>
+      <button type="button" class="call__end" id="call-close"></button>
+    </div>
+  </div>
+
   <!-- Themed confirm/alert modal (replaces all native confirm()/alert()) -->
   <div id="hm-modal" class="hm-modal" role="alertdialog" aria-modal="true" aria-labelledby="hm-modal-label" aria-describedby="hm-modal-msg">
     <div class="hm-modal__card">
@@ -160,7 +174,7 @@
 </div>
 
 <!-- Real data + logic (CONFIG, UI_TEXT, Storage, scoring) — verbatim copy of script.js, init() neutralised -->
-<script src="script.js?v=20261217a"></script>
+<script src="script.js?v=20261217b"></script>
 
 <!-- Evidence Board view layer (reuses the globals above; declares nothing that collides) -->
 <script>
@@ -417,7 +431,7 @@ function giveupLbl(){ return `${L("Gi opp","Give up","Gje opp")} <span class="to
 function kwNoteText(){ return L("Stikkord holder, dere trenger ikke skrive hele setninger.","Keywords are enough, no need for full sentences.","Stikkord held, de treng ikkje skrive heile setningar."); }
 function answerHTML(kw, hint){ const note = hint ? esc(hint) : (kw?kwNoteText():""); return `<div class="answer-area"><div class="answer-row"><textarea class="answer-input" rows="3" enterkeyhint="send" autocomplete="off" autocapitalize="sentences" spellcheck="false" placeholder="${L("Svaret…","The answer…","Svaret…")}" aria-label="${L("Svar","Answer","Svar")}"></textarea><button class="answer-submit">${L("Svar","Answer","Svar")}</button></div><div class="err" role="status" aria-live="polite"></div><div class="kw-note js-note">${note}</div><div class="toolrow"><button class="tool tool--hint">${hintLbl()}</button><button class="tool tool--giveup" style="display:none;">${giveupLbl()}</button></div></div>`; }
 function solvedAnswerHTML(){ return `<div class="solved-answer"><div class="lbl">${L("Deres svar","Your answer","Dykkar svar")}</div><div class="val"></div><div class="explain"></div></div>`; }
-function audioHTML(task){ return `<div class="card-audio"><div class="card-audio__divider"><span>${esc(task.audio.divider||L("Bevis","Evidence"))}</span></div><button class="audio-btn"><span class="ico">✦</span><span class="lbl">${esc(task.audio.label||L("Hør brevet","Hear the letter"))}</span></button></div>`; }
+function audioHTML(task){ return `<div class="card-audio"><div class="card-audio__divider"><span>${esc(task.audio.divider||L("Bevis","Evidence"))}</span></div><button class="audio-btn"><span class="ico">✦</span><span class="lbl">${esc(task.audio.label||L("Hør brevet","Hear the letter"))}</span></button>${task.audio.transcript?`<button type="button" class="card-audio__more" aria-expanded="false">${L("Les teksten","Read the text","Les teksten")}</button><p class="card-audio__text" hidden>${esc(task.audio.transcript)}</p>`:""}</div>`; }
 function imagesHTML(task){
   if(!task.images || !task.images.length) return "";
   return `<div class="evid-images">${task.images.map(im=>
@@ -686,6 +700,8 @@ function holdOnSolved(el, isLast){
     state.taskStartTime = Date.now(); SessionStore.save();
     applyStates(); updateProgress(); layoutBoard();
     advanceCamera(state.currentTask+1);
+    const next = state.mystery.tasks[state.currentTask];
+    if(next && next.call) openCall(next);
   }, { once:true });
   layoutBoard(); setCam(camForCard(el, $(".solved-answer", el) || btn)); applyCam();   // reflow uten hopp
   cameraTo(camForCard(el, btn), reduceMotion?0:420, ()=>{ if(finePointer) btn.focus({preventScroll:true}); });
@@ -792,6 +808,11 @@ function wireAudio(el, task){
   function pause(){ if(letter) letter.pause(); if(ambient) ambient.pause(); btn.classList.remove("playing"); btn.classList.add("paused"); lbl.textContent=L("Fortsett lyden","Resume","Hald fram med lyden"); btn.setAttribute("aria-pressed","false"); }
   function resume(){ stopAllAudio(stop); if(letter) letter.play().catch(()=>{}); if(ambient) ambient.play().catch(()=>{}); btn.classList.remove("paused"); btn.classList.add("playing"); lbl.textContent=L("Pause","Pause","Pause"); btn.setAttribute("aria-pressed","true"); }
   audioStops.add(stop);
+  const more = $(".card-audio__more", el);
+  if(more) more.addEventListener("click", ()=>{
+    const txt = $(".card-audio__text", el); txt.hidden = !txt.hidden; more.setAttribute("aria-expanded", String(!txt.hidden));
+    layoutBoard(); cameraTo(camForCard(el, txt.hidden ? more : txt), reduceMotion?0:300);
+  });
   btn.addEventListener("click", ()=>{
     if(btn.classList.contains("playing")){ pause(); return; }
     if(btn.classList.contains("paused") && letter){ resume(); return; }
@@ -802,6 +823,46 @@ function wireAudio(el, task){
     if(letter) letter.addEventListener("ended", ()=>{ const sv=ambient?ambient.volume:0; let st=0; fade=setInterval(()=>{ st++; if(ambient && ambient.volume>0.03){ ambient.volume=Math.max(0,sv-st*0.05); } else { if(ambient){ambient.pause();ambient=null;} clearInterval(fade); fade=null; } },80); btn.classList.remove("playing"); lbl.textContent=baseLabel; letter=null; });
   });
 }
+
+/* ---- innkommende beskjed (task.call): ringer når laget går videre til beviset ---- */
+let callRing=null, callVoice=null, callTask=null, callBg=[];
+function stopCallSound(){ if(callRing){ callRing.pause(); callRing=null; } if(callVoice){ callVoice.pause(); callVoice=null; } if(navigator.vibrate) navigator.vibrate(0); }
+function openCall(task){
+  stopAllAudio(); stopCallSound(); callTask = task;
+  const box=$("#call");
+  $("#call-title").textContent = task.call.title;
+  $("#call-status").textContent = L("1 uhørt beskjed","1 unheard message","1 uhøyrd melding");
+  $("#call-context").textContent = task.call.context || "";
+  $("#call-text").textContent = task.audio.transcript || ""; $("#call-text").hidden = true;
+  $("#call-play").textContent = L("Hør beskjeden","Play the message","Høyr meldinga");
+  $("#call-read").textContent = L("Les teksten","Read the text","Les teksten");
+  $("#call-read").hidden = !task.audio.transcript;
+  $("#call-close").textContent = L("Ikke nå","Not now","Ikkje no");
+  callBg = [...box.parentElement.children].filter(x=>x!==box && !x.inert); callBg.forEach(x=>x.inert=true);
+  box.classList.add("is-open","is-ringing");
+  // ringetonen startes i selve trykket på «Neste bevis», ellers blokkerer nettleseren lyden
+  if(task.call.ring){ callRing = new Audio(task.call.ring); callRing.loop=true; callRing.play().catch(()=>{}); }
+  if(navigator.vibrate) navigator.vibrate([600,400,600,1400,600,400,600]);
+  setTimeout(()=>$("#call-play").focus({preventScroll:true}), 80);
+}
+function playCall(){
+  stopCallSound(); $("#call").classList.remove("is-ringing");
+  $("#call-status").textContent = L("Spiller av …","Playing …","Spelar av …");
+  $("#call-play").textContent = L("Spill fra start","Play from the start","Spel frå start");
+  $("#call-close").textContent = L("Legg på","Hang up","Legg på");
+  callVoice = new Audio(callTask.audio.src);
+  callVoice.addEventListener("ended", ()=>{ $("#call-status").textContent = L("Beskjeden er slutt","End of message","Meldinga er slutt"); $("#call-close").textContent = L("Tilbake til saken","Back to the case","Tilbake til saka"); });
+  callVoice.play().catch(()=>{ $("#call-status").textContent = L("Lyden kunne ikke spilles av. Les teksten.","The audio could not be played. Read the text.","Lyden kunne ikkje spelast av. Les teksten."); });
+}
+function closeCall(){
+  stopCallSound(); $("#call").classList.remove("is-open","is-ringing");
+  callBg.forEach(x=>x.inert=false); callBg=[]; callTask=null;
+  if(!state.flying) focusActive();
+}
+$("#call-play").addEventListener("click", playCall);
+$("#call-read").addEventListener("click", ()=>{ const t=$("#call-text"); t.hidden=!t.hidden; if(callRing){ stopCallSound(); $("#call").classList.remove("is-ringing"); $("#call-close").textContent = L("Tilbake til saken","Back to the case","Tilbake til saka"); } });
+$("#call-close").addEventListener("click", closeCall);
+document.addEventListener("keydown", e=>{ if(e.key==="Escape" && $("#call").classList.contains("is-open")) closeCall(); });
 
 /* ---- states / progress ---- */
 function applyStates(){
