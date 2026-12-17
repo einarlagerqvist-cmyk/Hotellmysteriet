@@ -53,7 +53,7 @@ A3_REJECT = ["tommy", "lund", "trubadur", "ikke", "fredrik", "sara", "moe", "adr
 H3 = "Se på datoene. Hva visste politiet, og når visste de det?"
 # Telefonsvareren som ringer før oppgave 3 (blindspor mot Adrian). Lik for alle barer, ingen barnavn i opptaket.
 CALL3 = 'call: { title: "Telefonsvareren", context: "Politiet har fått låst opp Kjells telefon. Én beskjed fra natt til lørdag kl. 01:32 er ikke avspilt.", ring: "audio/barmysteriet/felles/ringetone.mp3" },'
-AUDIO3 = 'audio: { src: "audio/barmysteriet/felles/adrian-beskjed.mp3", label: "Hør beskjeden", divider: "Kjells telefon · 01:32", transcript: "Det er Adrian. Du svarte ikke da jeg sa ha det, så du får det her i stedet. Suppe, sa du. Foran hele baren. Det var siste gang. Nyt det gullet ditt, Kjell. For på mandag har jeg snakket med Fredrik. Og da er det jeg som står bak den disken." }'
+AUDIO3 = 'audio: { src: "audio/barmysteriet/felles/adrian-beskjed.mp3?v=2", label: "Hør beskjeden", divider: "Kjells telefon · 01:32", transcript: "Det er Adrian. Du svarte ikke da jeg sa ha det, så du får det her i stedet. Suppe, sa du. Foran hele baren. Det var siste gang. For på mandag har jeg snakket med Fredrik. Og da er det jeg som står bak den disken. Din bitre gamle drittsekk." }'
 
 FINAL = (
     "Mysteriet er løst: Gratulerer, etterforskere!\n\n"
