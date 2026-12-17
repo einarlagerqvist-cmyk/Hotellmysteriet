@@ -35,7 +35,7 @@ H1 = "Kjell snakket ikke i ørska. Ordene han sa var: «{STIKKORD_1}», «{STIKK
 Q2 = (
     "Behold konvolutt 1.\n\nKjell sparte på alle kvitteringer. En kopi av rørleggerens arbeidsordre fra den kvelden "
     "ligger {SKJULESTED}. Finn den, ta med én kopi til bordet og la resten ligge til neste lag.\n\n"
-    "Én av de avhørte forklarer seg om hvor hen var den kvelden på en måte som arbeidsordren motbeviser. Hvem?"
+    "Én av de avhørte lyver i avhøret sitt. Hvem?"
 )
 A2 = ["Tommy Lund", "Tommy", "Lund", "tommylund", "trubaduren", "Tommy Trubaduren Lund"]
 # Fritekst: godta setninger som «Det er Tommy», avvis navn på andre og negasjoner («ikke Tommy»).

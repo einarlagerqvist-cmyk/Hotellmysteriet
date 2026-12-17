@@ -2103,7 +2103,7 @@ const CONFIG = {
                     audio: { src: "audio/barmysteriet/test/sara-siste-ord.mp3", label: "Spill av lydopptaket", playingLabel: "Spiller av...", divider: "Lydopptak: Sara Moe" }
                 },
                 {
-                    question: "Behold konvolutt 1.\n\nKjell sparte på alle kvitteringer. En kopi av rørleggerens arbeidsordre fra den kvelden ligger teipet bak speilet ved garderoben. Finn den, ta med én kopi til bordet og la resten ligge til neste lag.\n\nÉn av de avhørte forklarer seg om hvor hen var den kvelden på en måte som arbeidsordren motbeviser. Hvem?",
+                    question: "Behold konvolutt 1.\n\nKjell sparte på alle kvitteringer. En kopi av rørleggerens arbeidsordre fra den kvelden ligger teipet bak speilet ved garderoben. Finn den, ta med én kopi til bordet og la resten ligge til neste lag.\n\nÉn av de avhørte lyver i avhøret sitt. Hvem?",
                     answer: ["Tommy Lund", "Tommy", "Lund", "tommylund", "trubaduren", "Tommy Trubaduren Lund"],
                     answerContains: ["tommy", "lund", "trubadur"],
                     rejectContains: ["ikke", "line", "brekke", "sara", "moe", "adrian", "vik", "arne", "solberg", "fredrik", "kjell"],
