@@ -5,7 +5,8 @@ Bruk (fra Hotellmysteriet\\):
     python -X utf8 scripts\\barmysteriet_blokk.py Mysterier\\Barmysteriet\\barer\\test.json --insert # legger inn i script.js (erstatter hvis id finnes)
 
 Felt i JSON-filen: BARNAVN, BAR_ID, HUSETS_DRIKK, VARIANTER (liste), SKJULESTED, STIKKORD (liste på 3), STAMME (valgfri liste), SKJUL_I_LISTE (valgfri true: bare nås via ?m=, vises ikke i arkivlisten).
-Til regneoppgaven (oppgave 3): PRIS_VIN (ett glass), SPANDERT_DRIKK (Tommys drikk, ikke HUSETS_DRIKK), MENYPRISER (prisen på ALLE rader på menyen).
+Til regneoppgaven (oppgave 3): PRIS_VIN (ett glass), SPANDERT_DRIKK (Tommys drikk, ikke HUSETS_DRIKK), MENYPRISER (prisen på ALLE rader på menyen),
+SPANDERT_VARIANTER og SPANDERT_STAMME (valgfrie, svaret på oppgave 3 er drikken).
 Skriptet sjekker at beløpet bare kan settes sammen på én måte og skriver ut tallene til kassalappen.
 Tekstene er hentet fra Mysterier\\Barmysteriet\\OPPGAVER-APP.md. Endrer du teksten der, endre den her også.
 """
@@ -51,10 +52,11 @@ H2 = "Sjekk hva alle sier de gjorde mellom 22:15 og 23:50, og sammenlign med arb
 QS = (
     "Se på de to andre lappene fra Kjell.\n\n"
     "Line sendte tilbake to glass vin, og dem betalte hun ikke for. Det tredje drakk hun opp. "
-    "Før hun gikk, betalte hun kontant. Hvem spanderte hun på?"
+    "Før hun gikk, betalte hun kontant for sitt eget glass og én drikk til. Hva var den andre drikken?"
 )
-AS_REJECT = ["ikke", "sara", "moe", "adrian", "vik", "arne", "solberg", "fredrik", "kjell"]
-HS = "Regn ut hva Line betalte til sammen, og trekk fra hennes eget glass. Kjell visste hva alle drakk."
+# Svaret er drikken (SPANDERT_DRIKK), ikke personen: et navn kan gjettes, en menyrad må regnes ut.
+AS_REJECT = ["ikke"]
+HS = "Regn ut hva Line betalte til sammen, og trekk fra prisen på hennes eget glass. Finn raden på menyen som koster det som er igjen."
 
 Q3 = (
     "Åpne konvolutt 2.\n\nTommy løy for å skjule noe. Én av de avhørte vet noe ingen andre kunne vite. "
@@ -163,8 +165,8 @@ def lag_blokk(f):
         "                },",
         "                {",
         f"                    question: {js(QS)},",
-        f"                    answer: {js(A2)},",
-        f"                    answerContains: {js(A2_CONTAINS)},",
+        f"                    answer: {js([f['SPANDERT_DRIKK']] + list(f.get('SPANDERT_VARIANTER', [])))},",
+        f"                    answerContains: {js([s.lower() for s in f.get('SPANDERT_STAMME', [f['SPANDERT_DRIKK']])])},",
         f"                    rejectContains: {js(AS_REJECT)},",
         f"                    hint: {js(HS)}",
         "                },",

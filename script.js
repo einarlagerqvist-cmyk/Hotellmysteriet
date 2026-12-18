@@ -2110,11 +2110,11 @@ const CONFIG = {
                     hint: "Sjekk hva alle sier de gjorde mellom 22:15 og 23:50, og sammenlign med arbeidsordren dere fant."
                 },
                 {
-                    question: "Se på de to andre lappene fra Kjell.\n\nLine sendte tilbake to glass vin, og dem betalte hun ikke for. Det tredje drakk hun opp. Før hun gikk, betalte hun kontant. Hvem spanderte hun på?",
-                    answer: ["Tommy Lund", "Tommy", "Lund", "tommylund", "trubaduren", "Tommy Trubaduren Lund"],
-                    answerContains: ["tommy", "lund", "trubadur"],
-                    rejectContains: ["ikke", "sara", "moe", "adrian", "vik", "arne", "solberg", "fredrik", "kjell"],
-                    hint: "Regn ut hva Line betalte til sammen, og trekk fra hennes eget glass. Kjell visste hva alle drakk."
+                    question: "Se på de to andre lappene fra Kjell.\n\nLine sendte tilbake to glass vin, og dem betalte hun ikke for. Det tredje drakk hun opp. Før hun gikk, betalte hun kontant for sitt eget glass og én drikk til. Hva var den andre drikken?",
+                    answer: ["Mjød fra gården", "Mjød", "Mjøden", "Mjøden fra gården", "Mjød fra garden", "Mjod"],
+                    answerContains: ["mjød", "mjod"],
+                    rejectContains: ["ikke"],
+                    hint: "Regn ut hva Line betalte til sammen, og trekk fra prisen på hennes eget glass. Finn raden på menyen som koster det som er igjen."
                 },
                 {
                     question: "Åpne konvolutt 2.\n\nTommy løy for å skjule noe. Én av de avhørte vet noe ingen andre kunne vite. Hvem drepte Kjell Aas?",
