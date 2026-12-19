@@ -626,7 +626,7 @@ button{ font-family:inherit; cursor:pointer; border:none; background:none; color
 .crow__tasks.stuck{ gap:12px; }
 .stuck__done{ color:var(--ink-soft); font-size:.76rem; }
 .stuck__task{ padding:8px 10px 10px; border-radius:4px; background:rgba(255,255,255,.34); }
-.stuck__task.is-worst{ background:rgba(157,42,32,.08); box-shadow:inset 3px 0 0 #9d2a20; }
+.stuck__task.is-worst{ background:rgba(157,42,32,.08); border:1px solid rgba(157,42,32,.35); }
 .stuck__meta{ font-size:.74rem; margin-top:6px; gap:6px 14px; }
 .stuck__flag{ color:#9d2a20; font-weight:600; }
 .stuck__wrong{ list-style:none; display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
