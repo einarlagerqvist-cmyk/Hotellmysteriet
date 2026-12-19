@@ -439,6 +439,14 @@ button{ font-family:inherit; cursor:pointer; border:none; background:none; color
 .selfie__note{ margin-top:12px; font-size:.82rem; color:rgba(244,236,216,.65); }
 .selfie__close{ margin-top:10px; min-height:44px; padding:8px 20px; color:var(--paper-edge); font-size:.8rem; letter-spacing:.12em; text-transform:uppercase; text-decoration:underline; text-underline-offset:3px; }
 .selfie [hidden]{ display:none !important; }
+.tonight{ margin:0 0 18px; }
+.tonight .tidstavle__title{ white-space:nowrap; }
+.tid-row--live .tid-time{ font-family:'Special Elite',monospace; font-size:.78rem; color:var(--ink-faint); }
+/* kveldens lag: beskjed under toppfeltet */
+.rival-toast{ position:absolute; left:50%; top:calc(var(--hud-h,84px) + 4px); z-index:var(--z-hud); width:min(calc(100% - 28px),360px); padding:10px 14px; background:var(--paper); color:var(--ink); border:1px solid rgba(60,42,18,.35); border-radius:3px; box-shadow:0 8px 22px rgba(10,5,0,.45); font-family:'Special Elite',monospace; font-size:.82rem; line-height:1.4; text-align:center; opacity:0; transform:translate(-50%,-8px); transition:opacity .3s var(--ease-out), transform .3s var(--ease-out); pointer-events:none; }
+.rival-toast.show{ opacity:1; transform:translate(-50%,0); }
+.rival-toast[hidden]{ display:none; }
+@media (prefers-reduced-motion: reduce){ .rival-toast{ transition:opacity .2s linear; transform:translate(-50%,0); } }
 .reward-box{ margin:0 0 16px; }
 .reward-box img{ width:100%; border-radius:8px; box-shadow:0 8px 22px rgba(60,40,20,.35); display:block; }
 .reward-box img + img{ margin-top:14px; }

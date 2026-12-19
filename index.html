@@ -60,6 +60,7 @@
       <div class="viewport" id="viewport"><div class="world" id="world"><div class="board__shade" aria-hidden="true"></div><div class="board__cork" aria-hidden="true"></div><svg class="strings" id="strings" aria-hidden="true"></svg></div></div>
       <div class="board__light" aria-hidden="true"></div>
       <button type="button" class="board__home" id="btn-board-home" hidden></button>
+      <div class="rival-toast" id="rival-toast" role="status" aria-live="polite" hidden></div>
     </div></div>
 
     <div class="overlay" id="overlay"><div class="verdict">
@@ -76,6 +77,10 @@
         <button type="button" class="result-hero__selfie" id="btn-selfie">Ta lagbilde</button>
         <input type="file" id="selfie-input" accept="image/*" capture="user" hidden>
         <button type="button" class="result-hero__share" id="btn-share" hidden>Del resultatet</button>
+      </div>
+      <div class="tidstavle tonight" id="tonight" hidden>
+        <div class="tidstavle__h"><span class="tidstavle__title" id="tonight-title">I kveld</span><span class="tidstavle__sub" id="tonight-sub"></span></div>
+        <div id="tonight-list" class="tid-list"></div>
       </div>
       <div class="solution" id="solution"><div class="solution__h" id="sol-h">Løsningen</div><p class="verdict__body" id="final-message"></p><button type="button" class="solution__more" id="sol-more" hidden>Les hele løsningen ▾</button></div>
       <div class="reward-box" id="final-reward"></div>
@@ -334,7 +339,7 @@ function enterBoard(){
   try { localStorage.removeItem(RESULT_KEY); } catch(e){}
   $("#board-name").textContent = hudName(state.mystery.name); $("#board-name").title = state.mystery.name;
   $("#board-timer").textContent = fmtT(0); $("#board-timer").classList.remove("hidden-time");
-  buildBoard(); loadPeers();
+  state.myTotal = null; buildBoard(); loadPeers(); startRivals();
   show("board");
   updateProgress();
   requestAnimationFrame(()=>{ layoutBoard(); setCam(camForOverview()); applyCam(); setTimeout(()=> cameraTo(camForCard($(".evid--brief")), reduceMotion?0:950), 360); });
@@ -350,7 +355,8 @@ function beginInvestigation(){
   if(state.started) return;
   state.started = true; state.startTime = Date.now(); state.taskStartTime = Date.now();
   SessionStore.save(); startTimer(); unlockStamp();
-  applyStates(); updateProgress();
+  rivals.ref = state.startTime;
+  applyStates(); updateProgress(); rivalsChanged(null);
   advanceCamera(1);
 }
 
@@ -688,6 +694,119 @@ function stampFeedback(){
     try { if(!stampAudio) unlockStamp(); stampAudio.muted = false; stampAudio.currentTime = 0; stampAudio.volume = .85; stampAudio.play().catch(()=>{}); } catch(e){}
   }, reduceMotion ? 0 : 180);
 }
+
+/* ---- kveldens lag: lag som starter samme sak innen 45 minutter konkurrerer live mot hverandre ----
+   Ingen oppsett og ingen kode å skrive inn. starts/, progress/ og times/ knyttes sammen med runId.
+   Plassering: lag i mål først (etter sluttid), deretter flest løste bevis, deretter minst brukt tid (med straff). */
+const RIVAL_WINDOW = 45*60*1000, RIVAL_STALE = 60*60*1000;
+const rivals = { mid:null, ref:0, live:false, intro:false, queries:[], runs:new Map(), order:[], queue:[], toastT:null };
+function rivalRun(id){ let r = rivals.runs.get(id); if(!r){ r = { id, team:"", start:0, steps:{}, total:null }; rivals.runs.set(id, r); } return r; }
+function stopRivals(){
+  rivals.queries.forEach(q=>{ try { q.off(); } catch(e){} });
+  rivals.queries = []; rivals.runs = new Map(); rivals.order = []; rivals.mid = null; rivals.live = false; rivals.queue = [];
+  clearTimeout(rivals.toastT); const t = $("#rival-toast"); if(t){ t.classList.remove("show"); t.hidden = true; }
+  renderTonight();
+}
+function startRivals(){
+  stopRivals();
+  const mid = state.mysteryId; if(!mid || !state.runId) return;
+  rivals.mid = mid; rivals.ref = (state.started && state.startTime) || Date.now(); rivals.intro = false;
+  Promise.resolve(storageReadyPromise).then(()=>{
+    const db = Storage._firebase; if(!db || rivals.mid !== mid) return;   // uten Firebase er funksjonen av
+    let loaded = 0;
+    const listen = (node, n, fn)=>{
+      const q = db.ref(`${node}/${mid}`).limitToLast(n);
+      q.on("child_added", s=>{ if(rivals.mid !== mid) return; const v = s.val(); if(v && v.runId) fn(v); }, ()=>{});
+      // «value» kommer etter de eksisterende child_added-hendelsene: først da er historikken lest, og nye hendelser er live
+      q.once("value", ()=>{ if(rivals.mid !== mid) return; if(++loaded === 3){ rivals.live = true; rivalsChanged(null); } }, ()=>{});
+      rivals.queries.push(q);
+    };
+    listen("starts", 60, v=>{ const r = rivalRun(v.runId); r.team = r.team || String(v.team||""); r.start = +v.ts || Date.parse(v.date) || 0; rivalsChanged(null); });
+    listen("progress", 400, v=>{ const r = rivalRun(v.runId), k = +v.task; if(!r.team) r.team = String(v.team||""); if(!k || r.steps[k]) return;
+      r.steps[k] = { ms: Math.max(0, +v.ms||0), hint: !!v.hint, gaveUp: !!v.gaveUp }; rivalsChanged({ kind:"step", id:v.runId, task:k }); });
+    listen("times", 60, v=>{ const r = rivalRun(v.runId); if(!r.team) r.team = String(v.team||""); if(r.total != null) return;
+      r.total = +(v.totalTime||v.time) || 0; rivalsChanged({ kind:"done", id:v.runId }); });
+  }).catch(()=>{});
+}
+function myTotalNow(){
+  if(state.myTotal != null) return state.myTotal;
+  if(!state.finishedAt) return null;
+  return (state.finishedAt - state.startTime) + state.hintsUsed*CONFIG.penaltyPerHint + state.gaveUpCount*CONFIG.penaltyPerGiveUp + (state.wrongCount||0)*((state.mystery && state.mystery.penaltyPerWrong)||0);
+}
+function rivalMembers(){
+  if(!rivals.mid || !state.mystery) return [];
+  const n = state.mystery.tasks.length, now = Date.now(), out = [];
+  rivals.runs.forEach(r=>{
+    if(r.id === state.runId || !r.start || Math.abs(r.start - rivals.ref) > RIVAL_WINDOW) return;
+    const solved = Object.keys(r.steps).length;
+    if(r.total == null && !solved && now - r.start > RIVAL_STALE) return;   // startet, men kom aldri i gang
+    const cum = Object.values(r.steps).reduce((a,s)=> a + s.ms + (s.hint ? CONFIG.penaltyPerHint : 0) + (s.gaveUp ? CONFIG.penaltyPerGiveUp : 0), 0);
+    out.push({ id:r.id, team:r.team || "?", solved: r.total != null ? n : Math.min(solved, n), cum, total:r.total, me:false });
+  });
+  const total = myTotalNow(), mySolved = total != null ? n : state.currentTask;
+  out.push({ id:state.runId, team:state.teamName, solved:mySolved, cum: mySolved ? (cumSplits((state.taskStats||[]).slice(0, mySolved)).pop()||0) : 0, total, me:true });
+  return out.sort((a,b)=>{ const af = a.total != null, bf = b.total != null; if(af !== bf) return af ? -1 : 1; if(af) return a.total - b.total; if(a.solved !== b.solved) return b.solved - a.solved; return a.cum - b.cum; });
+}
+function myRivalRank(){ const i = rivals.order.indexOf(state.runId); return (i < 0 || rivals.order.length < 2) ? null : { rank:i+1, of:rivals.order.length }; }
+function rivalsChanged(ev){
+  const prev = rivals.order, list = rivalMembers();
+  rivals.order = list.map(x=> x.id);
+  if(state.mystery) updateProgress();
+  renderTonight(list);
+  if(!rivals.live || !state.started || state.finishedAt || list.length < 2) return;
+  if(!rivals.intro){
+    rivals.intro = true; const others = list.length - 1;
+    rivalToast(others === 1 ? L("Ett annet lag etterforsker samme sak nå. Plasseringen deres står øverst.","One other team is investigating the same case right now. Your position is shown at the top.","Eitt anna lag etterforskar same sak no. Plasseringa dykkar står øvst.")
+      : L(`${others} andre lag etterforsker samme sak nå. Plasseringen deres står øverst.`,`${others} other teams are investigating the same case right now. Your position is shown at the top.`,`${others} andre lag etterforskar same sak no. Plasseringa dykkar står øvst.`));
+  }
+  if(!ev || ev.id === state.runId) return;
+  const r = rivals.runs.get(ev.id); if(!r || !list.some(x=> x.id === ev.id)) return;
+  const team = r.team || L("Et lag","A team","Eit lag");
+  let msg = ev.kind === "done" ? L(`${team} er i mål!`,`${team} has finished!`,`${team} er i mål!`) : L(`${team} løste bevis ${ev.task}.`,`${team} solved clue ${ev.task}.`,`${team} løyste bevis ${ev.task}.`);
+  const me = state.runId, wasBehind = prev.indexOf(ev.id) > prev.indexOf(me) && prev.indexOf(me) >= 0, nowAhead = rivals.order.indexOf(ev.id) < rivals.order.indexOf(me);
+  const mr = myRivalRank();
+  if(wasBehind && nowAhead && mr) msg += " " + L(`De gikk forbi dere. Dere er nå ${mr.rank}. av ${mr.of}.`,`They passed you. You are now ${mr.rank} of ${mr.of}.`,`Dei gjekk forbi dykk. De er no ${mr.rank}. av ${mr.of}.`);
+  rivalToast(msg);
+}
+// etter laget sitt eget løste bevis: si fra om de gikk forbi noen
+function rivalsMine(prev){
+  rivalsChanged(null);
+  if(!rivals.live || !state.started || state.finishedAt || rivals.order.length < 2) return;
+  const me = state.runId, pi = prev.indexOf(me), ni = rivals.order.indexOf(me);
+  if(pi < 0 || ni >= pi) return;
+  const passedId = prev.slice(ni, pi).find(id=> id !== me), r = rivals.runs.get(passedId), mr = myRivalRank();
+  if(!r || !mr) return;
+  rivalToast(mr.rank === 1 ? L(`Dere gikk forbi ${r.team} og leder kvelden!`,`You passed ${r.team} and are leading tonight!`,`De gjekk forbi ${r.team} og leier kvelden!`)
+    : L(`Dere gikk forbi ${r.team}. Nå ${mr.rank}. av ${mr.of}.`,`You passed ${r.team}. Now ${mr.rank} of ${mr.of}.`,`De gjekk forbi ${r.team}. No ${mr.rank}. av ${mr.of}.`));
+}
+function rivalToast(msg){
+  rivals.queue.push(msg); if(rivals.queue.length > 3) rivals.queue.shift();
+  if(!rivals.toastT) nextRivalToast();
+}
+function nextRivalToast(){
+  const t = $("#rival-toast"), msg = rivals.queue.shift();
+  if(!msg){ rivals.toastT = null; return; }
+  t.textContent = msg; t.hidden = false; requestAnimationFrame(()=> t.classList.add("show"));
+  rivals.toastT = setTimeout(()=>{ t.classList.remove("show"); rivals.toastT = setTimeout(()=>{ t.hidden = true; nextRivalToast(); }, 350); }, 4600);
+}
+function renderTonight(list){
+  const box = $("#tonight"); if(!box) return;
+  list = list || (rivals.mid ? rivalMembers() : []);
+  if(list.length < 2){ box.hidden = true; return; }
+  box.hidden = false;
+  const n = state.mystery ? state.mystery.tasks.length : 0;
+  $("#tonight-title").textContent = L("I kveld","Tonight","I kveld");
+  $("#tonight-sub").textContent = L("lag som startet samtidig","teams who started together","lag som starta samtidig");
+  $("#tonight-list").innerHTML = list.map((e,i)=>{
+    const rk = i+1, done = e.total != null, rcls = done && rk<=3 ? ` r${rk}` : "";
+    const val = done ? fmtT(e.total) : L(`Bevis ${e.solved}/${n}`,`Clue ${e.solved}/${n}`,`Bevis ${e.solved}/${n}`);
+    return `<div class="tid-row${e.me?' you':''}${rcls}${done?'':' tid-row--live'}"><span class="tid-rank">${rk}</span><span class="tid-team">${esc(e.team)}${e.me?'<span class="tid-you-tag"> ← '+L("dere!","you!","dykk!")+'</span>':''}</span><span class="tid-time">${val}</span></div>`;
+  }).join("");
+}
+function tonightRankText(){
+  const mr = myRivalRank(); if(!mr || mr.rank > mr.of/2) return "";
+  return L(`${mr.rank}. plass av ${mr.of} lag i kveld`,`${mr.rank} of ${mr.of} teams tonight`,`${mr.rank}. plass av ${mr.of} lag i kveld`);
+}
 function chargeHint(i){ if(!state.taskStats[i].hints){ state.hintsUsed++; state.taskStats[i].hints = 1; SessionStore.save(); return true; } return false; }
 
 function wireCard(el, task, i){
@@ -803,6 +922,8 @@ function solveCard(el, task, i, shownAnswer, gaveUp, usedFollowUp){
   state.solved[i] = rec; state.followUpPart1 = null;
   fillSolved(el, task, rec);
   if(!gaveUp){ stampFeedback(); showSplit(el, i); }
+  const prevOrder = rivals.order.slice();   // før vår egen progress-rad kommer tilbake fra databasen og flytter rekkefølgen
+  setTimeout(()=> rivalsMine(prevOrder), 900);   // etter stempelet: plassering mot kveldens lag
 
   // Kodelås og seriemordsaker har allerede sin egen «Neste»-knapp, så de går rett videre som før.
   const skipHold = !gaveUp && (task.codeLock || task.type==="serial-murder");
@@ -1017,6 +1138,9 @@ function updateProgress(){
   $("#board-progress").textContent = !state.started
     ? L(`Saksoversikt · ${total} bevis`, `Case file · ${total} clues`)
     : L(`Bevis ${Math.min(state.currentTask+1,total)} / ${total}`, `Clue ${Math.min(state.currentTask+1,total)} / ${total}`);
+  // kveldens plassering først, så klippes heller bevistelleren enn plasseringen på smale skjermer
+  const mr = state.started && typeof myRivalRank==="function" ? myRivalRank() : null;
+  if(mr) $("#board-progress").textContent = L(`${mr.rank}. av ${mr.of} lag · ${Math.min(state.currentTask+1,total)}/${total}`, `${mr.rank} of ${mr.of} teams · ${Math.min(state.currentTask+1,total)}/${total}`, `${mr.rank}. av ${mr.of} lag · ${Math.min(state.currentTask+1,total)}/${total}`);
 }
 
 /* ---- layout (2D serpentine) ---- */
@@ -1260,7 +1384,8 @@ async function finishGame(){
   PendingResults.add(pending);
   if(Storage._firebase){ const sent = PendingResults.send(pending); await withTimeout(sent, 2500, false); }
   else Storage._local.saveEntry(state.mysteryId, entry);   // uten Firebase: lokal tidstavle nå, køen sendes når Firebase virker igjen
-  const rec = { mysteryId:state.mysteryId, teamName:state.teamName, players:state.players||0, elapsed:state.elapsed, hintsUsed:state.hintsUsed, gaveUpCount:state.gaveUpCount, wrongCount:state.wrongCount||0, totalTime, solved:state.solved, ts:Date.now(), fbSent:false };
+  state.myTotal = totalTime;
+  const rec = { mysteryId:state.mysteryId, teamName:state.teamName, players:state.players||0, runId:state.runId||null, startTime:state.startTime, elapsed:state.elapsed, hintsUsed:state.hintsUsed, gaveUpCount:state.gaveUpCount, wrongCount:state.wrongCount||0, totalTime, solved:state.solved, ts:Date.now(), fbSent:false };
   try { localStorage.setItem(RESULT_KEY, JSON.stringify(rec)); } catch(e){}
   await showResult(rec);
 }
@@ -1291,6 +1416,7 @@ async function showResult(rec){
                    `${rec.teamName} løyste «${state.mystery.name}» på ${fmtT(rec.totalTime)}${tail}.`);
     navigator.share({ title: state.mystery.name, text }).catch(()=>{});
   };
+  renderTonight();
   lastRec = rec; $("#btn-selfie").textContent = L("Ta lagbilde","Take a team photo","Ta lagbilete");
   applyIdentity(rec.mysteryId, state.mystery, $(".verdict"), $("#verdict-photo"));
   const ov = $("#overlay"); ov.classList.add("is-open"); ov.scrollTop = 0;
@@ -1323,6 +1449,7 @@ function clearResult(){ try { localStorage.removeItem(RESULT_KEY); } catch(e){} 
 function restoreResult(rec){
   const m = raw(rec.mysteryId);
   state.mysteryId=rec.mysteryId; state.teamName=rec.teamName; state.players=rec.players||0; state.mystery=getMystery(m);
+  state.runId=rec.runId||null; state.startTime=rec.startTime||((rec.ts||Date.now())-(rec.elapsed||0)); state.finishedAt=rec.ts||Date.now(); state.myTotal=rec.totalTime;
   setLangFor(rec.mysteryId); applyChrome();
   state.started=true; state.currentTask=state.mystery.tasks.length-1; state.solved = Array.isArray(rec.solved) ? rec.solved : [];
   $("#board-name").textContent = hudName(state.mystery.name); $("#board-name").title = state.mystery.name;
@@ -1332,6 +1459,7 @@ function restoreResult(rec){
   show("board"); applyStates(); updateProgress();
   requestAnimationFrame(()=>{ layoutBoard(); setCam(camForOverview()); applyCam(); });
   showResult(rec);
+  startRivals();
 }
 
 function renderTidstavle(entries, myTotal){
@@ -1479,7 +1607,7 @@ async function composeSelfie(file, rec){
     y += 62; x.fillStyle = "#7a2018"; x.font = '400 28px "Special Elite"';
     const d = new Date(rec.ts || Date.now()).toLocaleDateString(EN ? "en-GB" : "nb-NO", { day:"numeric", month:"long", year:"numeric" });
     // plasseringen kommer bare med når laget er i øvre halvdel: bildet skal være noe de vil dele
-    let rank = $("#final-rank").textContent.replace(/[🏆🥈🥉!]/gu,"").trim();
+    let rank = tonightRankText() || $("#final-rank").textContent.replace(/[🏆🥈🥉!]/gu,"").trim();
     const rm = rank.match(/^(\d+)\D+(\d+)/); if(rm && +rm[1] > +rm[2]/2) rank = "";
     x.fillText(fitText(x, rank ? `${rank} · ${d}` : d, 900), W/2, y);
     x.fillStyle = "#665844"; x.font = '400 24px "Special Elite"'; spacedText(x, "HOTELLMYSTERIET.NO", W/2, H-62, 6);
@@ -1492,7 +1620,7 @@ async function composeSelfie(file, rec){
    ========================================================================= */
 $("#btn-board-back").addEventListener("click", async ()=>{ if(await showConfirm(L("Klokken fortsetter å gå. Dere kan komme tilbake til samme bevis på denne mobilen.","The clock keeps running. You can come back to the same clue on this phone.","Klokka held fram med å gå. De kan kome tilbake til same bevis på denne mobilen."),L("Gå ut","Leave","Gå ut"),L("Bli i saken","Stay","Bli i saka"),L("GÅ UT AV SAKEN?","LEAVE THE CASE?","GÅ UT AV SAKA?"))) backToArchive(); });
 $("#btn-win-back").addEventListener("click", ()=>{ clearResult(); backToArchive(); });
-function backToArchive(){ clearInterval(state.timerInterval); stopCam(); stopAllAudio(); state.started=false; state.flying=false; $("#hud").classList.remove("hud--dim"); $("#overlay").classList.remove("is-open"); show(state.preselected ? "entry" : "menu"); }
+function backToArchive(){ clearInterval(state.timerInterval); stopCam(); stopAllAudio(); stopRivals(); state.started=false; state.flying=false; $("#hud").classList.remove("hud--dim"); $("#overlay").classList.remove("is-open"); show(state.preselected ? "entry" : "menu"); }
 
 $("#board-timer").addEventListener("click", ()=>{
   state.timerVisible = !state.timerVisible;
@@ -1892,7 +2020,7 @@ function resumeBoard(sess){
   state.solved = Array.isArray(sess.solved) ? sess.solved.slice() : [];
   state.followUpPart1 = sess.followUpPart1 || null;
   $("#board-name").textContent = hudName(state.mystery.name); $("#board-name").title = state.mystery.name;
-  buildBoard(); loadPeers();
+  state.myTotal = null; buildBoard(); loadPeers(); startRivals();
   for(let t=0;t<state.currentTask;t++){
     const c=$(`.evid[data-idx="${t+1}"]`), task=state.mystery.tasks[t]; if(!c) continue;
     const gaveUp = !!(state.taskStats[t] && state.taskStats[t].gaveUp);
