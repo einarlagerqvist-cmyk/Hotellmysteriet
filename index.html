@@ -73,6 +73,8 @@
         <div class="result-hero__time" id="final-time">00:00:00</div>
         <div class="result-hero__rank" id="final-rank"></div>
         <div class="result-hero__detail" id="final-detail"></div>
+        <button type="button" class="result-hero__selfie" id="btn-selfie">Ta lagbilde</button>
+        <input type="file" id="selfie-input" accept="image/*" capture="user" hidden>
         <button type="button" class="result-hero__share" id="btn-share" hidden>Del resultatet</button>
       </div>
       <div class="solution" id="solution"><div class="solution__h" id="sol-h">Løsningen</div><p class="verdict__body" id="final-message"></p><button type="button" class="solution__more" id="sol-more" hidden>Les hele løsningen ▾</button></div>
@@ -144,6 +146,20 @@
       </div>
     </div></div>
   </section>
+
+  <!-- Lagbilde: selfie + tittel, tid og lagnavn, lages på mobilen og lastes aldri opp -->
+  <div id="selfie" class="selfie" role="dialog" aria-modal="true" aria-labelledby="selfie-h">
+    <div class="selfie__card">
+      <h2 class="selfie__h" id="selfie-h">Lagbildet</h2>
+      <img class="selfie__img" id="selfie-img" alt="">
+      <p class="selfie__busy" id="selfie-busy" role="status" aria-live="polite"></p>
+      <button type="button" class="selfie__primary" id="selfie-share">Del bildet</button>
+      <a class="selfie__secondary" id="selfie-save" download>Lagre bildet</a>
+      <button type="button" class="selfie__secondary" id="selfie-retake">Ta nytt bilde</button>
+      <p class="selfie__note" id="selfie-note">Bildet blir bare på denne mobilen.</p>
+      <button type="button" class="selfie__close" id="selfie-close">Lukk</button>
+    </div>
+  </div>
 
   <!-- Innkommende beskjed: task.call i script.js -->
   <div id="call" class="call" role="dialog" aria-modal="true" aria-labelledby="call-title" aria-describedby="call-context">
@@ -318,7 +334,7 @@ function enterBoard(){
   try { localStorage.removeItem(RESULT_KEY); } catch(e){}
   $("#board-name").textContent = hudName(state.mystery.name); $("#board-name").title = state.mystery.name;
   $("#board-timer").textContent = fmtT(0); $("#board-timer").classList.remove("hidden-time");
-  buildBoard();
+  buildBoard(); loadPeers();
   show("board");
   updateProgress();
   requestAnimationFrame(()=>{ layoutBoard(); setCam(camForOverview()); applyCam(); setTimeout(()=> cameraTo(camForCard($(".evid--brief")), reduceMotion?0:950), 360); });
@@ -333,7 +349,7 @@ function startTimer(){
 function beginInvestigation(){
   if(state.started) return;
   state.started = true; state.startTime = Date.now(); state.taskStartTime = Date.now();
-  SessionStore.save(); startTimer();
+  SessionStore.save(); startTimer(); unlockStamp();
   applyStates(); updateProgress();
   advanceCamera(1);
 }
@@ -622,6 +638,56 @@ function logStep(idx, gaveUp){
   Promise.resolve(storageReadyPromise).then(()=> Storage.logProgress(mid, rec)).catch(()=>{});
 }
 function newRunId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+/* ---- mellomtider: etter hvert løste bevis sammenlignes laget med tidligere lag i samme sak ----
+   Bygger på taskStats i times/<id> (tid per bevis). Tid regnes som tid på beviset + hint-/gi-opp-straff,
+   samme regel som tidstavlen. Bare positive meldinger: ligger laget bak, sier vi heller at beviset var tøft. */
+const SPLIT_MIN_PEERS = 5;
+let peerRuns = null;
+function cumSplits(stats){ let t=0; return toArr(stats).map(s=>{ s=s||{}; t += Math.max(0, +s.timeSpent||0) + (s.hints ? CONFIG.penaltyPerHint : 0) + (s.gaveUp ? CONFIG.penaltyPerGiveUp : 0); return t; }); }
+function loadPeers(){
+  peerRuns = null;
+  const mid = state.mysteryId, n = state.mystery.tasks.length, myRun = state.runId;
+  Promise.resolve(storageReadyPromise).then(()=> Storage.getEntries(mid)).then(list=>{
+    if(state.mysteryId !== mid) return;
+    peerRuns = toArr(list).filter(e=> e && Array.isArray(e.taskStats) && e.taskStats.length===n && !(myRun && e.runId===myRun))
+      .map(e=>({ cum: cumSplits(e.taskStats), stats: e.taskStats }));
+  }).catch(()=>{});
+}
+function splitNote(i){
+  const st = state.taskStats[i];
+  if(!peerRuns || !st || st.gaveUp || i >= state.mystery.tasks.length-1) return "";   // siste bevis: plasseringen kommer på resultatet
+  const n = peerRuns.length;
+  if(n < SPLIT_MIN_PEERS) return i===0 ? L("Dere er blant de aller første lagene som etterforsker denne saken.","You are among the very first teams to investigate this case.","De er blant dei aller første laga som etterforskar denne saka.") : "";
+  const mine = cumSplits(state.taskStats.slice(0, i+1))[i];
+  const slower = peerRuns.filter(p=> p.cum[i] > mine).length;
+  if(slower === n) return L(`Ingen av de ${n} lagene før dere har vært så raske hit. Dere holder rekordtempo!`,`None of the ${n} teams before you got here this fast. You are on record pace!`,`Ingen av dei ${n} laga før dykk har vore så raske hit. De held rekordtempo!`);
+  if(slower/n >= 0.5) return L(`Så langt har dere vært raskere enn ${slower} av ${n} lag.`,`So far you have been faster than ${slower} of ${n} teams.`,`Så langt har de vore raskare enn ${slower} av ${n} lag.`);
+  const stuck = peerRuns.filter(p=>{ const s=(p.stats||[])[i]||{}; return s.hints || s.gaveUp; }).length;
+  if(stuck/n >= 0.4) return L(`Dette er et av de tøffeste bevisene i saken: ${stuck} av ${n} lag trengte hjelp her.`,`This is one of the toughest clues in the case: ${stuck} of ${n} teams needed help here.`,`Dette er eit av dei tøffaste bevisa i saka: ${stuck} av ${n} lag trong hjelp her.`);
+  return "";
+}
+function showSplit(el, i){
+  const box = el.querySelector(".solved-answer"); if(!box) return;
+  const txt = splitNote(i); if(!txt) return;
+  const d = document.createElement("div"); d.className = "split-note";
+  d.innerHTML = `<span class="split-note__lbl">${L("Fra sentralen","From headquarters","Frå sentralen")}</span>${esc(txt)}`;
+  box.appendChild(d);
+}
+
+/* ---- stempel: lyd og vibrasjon når et bevis blir løst ---- */
+let stampAudio = null;
+function unlockStamp(){   // iOS spiller bare lyd fra et element som først er startet i et trykk
+  try { if(stampAudio) return; stampAudio = new Audio("audio/sfx/stempel.mp3"); stampAudio.preload = "auto"; stampAudio.muted = true;
+    const p = stampAudio.play(); if(p) p.then(()=>{ stampAudio.pause(); stampAudio.currentTime = 0; stampAudio.muted = false; }).catch(()=>{ stampAudio.muted = false; }); else stampAudio.muted = false; } catch(e){}
+}
+function stampFeedback(){
+  // stempelet treffer arket ca. 0,18 s inn i stampSlam-animasjonen
+  setTimeout(()=>{
+    if(navigator.vibrate) navigator.vibrate([22,50,60]);
+    try { if(!stampAudio) unlockStamp(); stampAudio.muted = false; stampAudio.currentTime = 0; stampAudio.volume = .85; stampAudio.play().catch(()=>{}); } catch(e){}
+  }, reduceMotion ? 0 : 180);
+}
 function chargeHint(i){ if(!state.taskStats[i].hints){ state.hintsUsed++; state.taskStats[i].hints = 1; SessionStore.save(); return true; } return false; }
 
 function wireCard(el, task, i){
@@ -736,6 +802,7 @@ function solveCard(el, task, i, shownAnswer, gaveUp, usedFollowUp){
   const rec = { a: String(shownAnswer||"").trim(), g: !!gaveUp, f: !!usedFollowUp };
   state.solved[i] = rec; state.followUpPart1 = null;
   fillSolved(el, task, rec);
+  if(!gaveUp){ stampFeedback(); showSplit(el, i); }
 
   // Kodelås og seriemordsaker har allerede sin egen «Neste»-knapp, så de går rett videre som før.
   const skipHold = !gaveUp && (task.codeLock || task.type==="serial-murder");
@@ -1224,6 +1291,7 @@ async function showResult(rec){
                    `${rec.teamName} løyste «${state.mystery.name}» på ${fmtT(rec.totalTime)}${tail}.`);
     navigator.share({ title: state.mystery.name, text }).catch(()=>{});
   };
+  lastRec = rec; $("#btn-selfie").textContent = L("Ta lagbilde","Take a team photo","Ta lagbilete");
   applyIdentity(rec.mysteryId, state.mystery, $(".verdict"), $("#verdict-photo"));
   const ov = $("#overlay"); ov.classList.add("is-open"); ov.scrollTop = 0;
   // lang løsningstekst kortes ned bak «Les hele løsningen», så resultatet ikke drukner
@@ -1297,6 +1365,127 @@ $("#fb-submit").addEventListener("click", async ()=>{
   $("#fb").style.display="none"; $("#fb-thanks").style.display="block";
   const rec = loadResult(); if(rec){ rec.fbSent = true; try { localStorage.setItem(RESULT_KEY, JSON.stringify(rec)); } catch(e){} }
 });
+
+/* =========================================================================
+   LAGBILDE: selfie med sakens tittel, tid, lagnavn og plassering.
+   Bildet settes sammen i et canvas på mobilen og lastes aldri opp.
+   ========================================================================= */
+let lastRec = null, selfieUrl = null, selfieFile = null;
+const SELFIE_W = 1080, SELFIE_H = 1350;   // 4:5, passer både Instagram-feed og story
+function pickSelfie(){ const inp = $("#selfie-input"); inp.value = ""; inp.click(); }
+$("#btn-selfie").addEventListener("click", pickSelfie);
+$("#selfie-retake").addEventListener("click", pickSelfie);
+$("#selfie-input").addEventListener("change", async e=>{
+  const f = e.target.files && e.target.files[0]; if(!f || !lastRec) return;
+  openSelfie(true);
+  try { setSelfie(await composeSelfie(f, lastRec)); }
+  catch(err){ console.warn("selfie", err); $("#selfie-busy").textContent = L("Fikk ikke laget bildet. Prøv igjen.","Could not make the picture. Please try again.","Fekk ikkje laga biletet. Prøv igjen."); $("#selfie-retake").hidden = false; }
+});
+function openSelfie(busy){
+  $("#selfie-h").textContent = L("Lagbildet","Your team photo","Lagbiletet");
+  $("#selfie-busy").textContent = busy ? L("Lager bildet …","Making the picture …","Lagar biletet …") : "";
+  $("#selfie-share").textContent = L("Del bildet","Share the picture","Del biletet");
+  $("#selfie-save").textContent = L("Lagre bildet","Save the picture","Lagre biletet");
+  $("#selfie-retake").textContent = L("Ta nytt bilde","Take a new photo","Ta nytt bilete");
+  $("#selfie-note").textContent = L("Bildet blir bare på denne mobilen.","The picture stays on this phone.","Biletet blir berre på denne mobilen.");
+  $("#selfie-close").textContent = L("Lukk","Close","Lukk");
+  if(busy){ ["#selfie-img","#selfie-share","#selfie-save","#selfie-retake"].forEach(s=> $(s).hidden = true); }
+  $("#selfie").classList.add("open");
+}
+function setSelfie(blob){
+  if(selfieUrl) URL.revokeObjectURL(selfieUrl);
+  selfieUrl = URL.createObjectURL(blob);
+  const slug = String(lastRec.teamName||"lag").toLowerCase().replace(/[^a-z0-9æøå]+/g,"-").replace(/^-|-$/g,"") || "lag";
+  const name = `hotellmysteriet-${slug}.jpg`;
+  selfieFile = new File([blob], name, { type:"image/jpeg" });
+  const img = $("#selfie-img"); img.src = selfieUrl; img.alt = L(`Lagbilde av ${lastRec.teamName}`,`Team photo of ${lastRec.teamName}`,`Lagbilete av ${lastRec.teamName}`); img.hidden = false;
+  $("#selfie-busy").textContent = "";
+  let canShare = false; try { canShare = !!(navigator.canShare && navigator.canShare({ files:[selfieFile] })); } catch(e){}
+  $("#selfie-share").hidden = !canShare;
+  const save = $("#selfie-save"); save.href = selfieUrl; save.download = name; save.hidden = false;
+  save.classList.toggle("selfie__primary", !canShare); save.classList.toggle("selfie__secondary", canShare);
+  $("#selfie-retake").hidden = false;
+  if(!finePointer) return; (canShare ? $("#selfie-share") : save).focus({ preventScroll:true });
+}
+$("#selfie-share").addEventListener("click", ()=>{ if(selfieFile) navigator.share({ files:[selfieFile], title: state.mystery ? state.mystery.name : "Hotellmysteriet" }).catch(()=>{}); });
+$("#selfie-close").addEventListener("click", ()=>{ $("#selfie").classList.remove("open"); $("#btn-selfie").focus({ preventScroll:true }); });
+
+// tegner tekst med bokstavavstand (ctx.letterSpacing mangler i eldre Safari), sentrert om cx
+function spacedText(x, txt, cx, y, sp){
+  const chars = [...txt], ws = chars.map(ch=> x.measureText(ch).width);
+  let px = cx - (ws.reduce((a,b)=>a+b,0) + sp*(chars.length-1))/2;
+  const al = x.textAlign; x.textAlign = "left";
+  chars.forEach((ch,k)=>{ x.fillText(ch, px, y); px += ws[k] + sp; });
+  x.textAlign = al;
+}
+function wrapText(x, txt, maxW){
+  const words = String(txt).split(/\s+/), lines = []; let line = "";
+  words.forEach(w=>{ const t = line ? line+" "+w : w; if(x.measureText(t).width > maxW && line){ lines.push(line); line = w; } else line = t; });
+  if(line) lines.push(line); return lines;
+}
+function fitText(x, txt, maxW){ let t = String(txt); if(x.measureText(t).width <= maxW) return t; while(t.length > 1 && x.measureText(t+"…").width > maxW) t = t.slice(0,-1); return t+"…"; }
+async function composeSelfie(file, rec){
+  const W = SELFIE_W, H = SELFIE_H, url = URL.createObjectURL(file);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    try { await Promise.all([document.fonts.load('700 64px "Playfair Display"'), document.fonts.load('400 30px "Special Elite"')]); } catch(e){}
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const x = c.getContext("2d"), accent = ACCENTS[rec.mysteryId] || "#6b4c2e", stamp = "#9d2a20";
+    // arket
+    x.fillStyle = "#efe5ca"; x.fillRect(0,0,W,H);
+    const g = x.createRadialGradient(W/2, H*.42, 80, W/2, H/2, H*.85);
+    g.addColorStop(0, "rgba(255,250,236,.6)"); g.addColorStop(1, "rgba(110,80,40,.3)");
+    x.fillStyle = g; x.fillRect(0,0,W,H);
+    x.strokeStyle = "rgba(60,42,18,.32)"; x.lineWidth = 2; x.strokeRect(34,34,W-68,H-68);
+    x.textAlign = "center"; x.textBaseline = "alphabetic";
+    // overskrift og sakens tittel
+    x.fillStyle = "#4f4334"; x.font = '400 26px "Special Elite"';
+    spacedText(x, L("HOTELLMYSTERIET · SAKEN ER OPPKLART","HOTELLMYSTERIET · CASE SOLVED","HOTELLMYSTERIET · SAKA ER OPPKLART"), W/2, 100, 5);
+    x.fillStyle = accent; x.fillRect(W/2-50, 120, 100, 5);
+    const title = (state.mystery && state.mystery.name) || "";
+    let size = 66, lines;
+    do { x.font = `700 ${size}px "Playfair Display"`; lines = wrapText(x, title, 900); size -= 4; } while(lines.length > 2 && size > 40);
+    lines = lines.slice(0,2); size += 4;
+    const lh = Math.round(size*1.15); x.fillStyle = "#2a2114";
+    lines.forEach((ln,k)=> x.fillText(ln, W/2, 200 + k*lh));
+    // polaroiden med selfien
+    const pw = 800, ph = lines.length > 1 ? 620 : 690, bd = 26, top = 200 + (lines.length-1)*lh + 48, cy = top + ph/2 + bd;
+    x.save(); x.translate(W/2, cy); x.rotate(-0.035);
+    x.shadowColor = "rgba(40,25,10,.38)"; x.shadowBlur = 30; x.shadowOffsetY = 14;
+    x.fillStyle = "#fbfaf4"; x.fillRect(-(pw/2+bd), -(ph/2+bd), pw+bd*2, ph+bd*2);
+    x.shadowColor = "transparent"; x.shadowBlur = 0; x.shadowOffsetY = 0;
+    const s = Math.max(pw/img.naturalWidth, ph/img.naturalHeight), sw = pw/s, sh = ph/s;
+    x.drawImage(img, (img.naturalWidth-sw)/2, (img.naturalHeight-sh)/2, sw, sh, -pw/2, -ph/2, pw, ph);
+    // stempelet
+    x.save(); x.translate(pw/2-170, ph/2-62); x.rotate(-0.21); x.globalAlpha = .9;
+    x.font = '700 56px "Playfair Display"'; x.fillStyle = stamp; x.strokeStyle = stamp;
+    const word = L("OPPKLART","SOLVED","OPPKLART"), ww = [...word].reduce((a,ch)=> a + x.measureText(ch).width, 0) + 6*(word.length-1);
+    x.fillStyle = "rgba(251,250,244,.55)"; x.fillRect(-ww/2-26, -52, ww+52, 80); x.fillStyle = stamp;
+    x.lineWidth = 6; x.strokeRect(-ww/2-26, -52, ww+52, 80);
+    x.lineWidth = 2; x.strokeRect(-ww/2-17, -43, ww+34, 62);
+    spacedText(x, word, 0, 8, 6);
+    x.restore();
+    x.restore();
+    // nål
+    x.fillStyle = "rgba(30,15,5,.35)"; x.beginPath(); x.arc(W/2+4, top+10, 15, 0, Math.PI*2); x.fill();
+    x.fillStyle = "#c92b22"; x.beginPath(); x.arc(W/2, top+4, 15, 0, Math.PI*2); x.fill();
+    x.fillStyle = "rgba(255,255,255,.55)"; x.beginPath(); x.arc(W/2-5, top-1, 5, 0, Math.PI*2); x.fill();
+    // lag, tid, plassering
+    let y = top + ph + bd*2 + 68;
+    x.fillStyle = "#4f4334"; x.font = '400 34px "Special Elite"';
+    const who = String(rec.teamName||"").toUpperCase() + (rec.players ? ` · ${rec.players} ${L("DETEKTIVER","DETECTIVES","DETEKTIVAR")}` : "");
+    spacedText(x, fitText(x, who, 860), W/2, y, 4);
+    y += 112; x.fillStyle = "#211a12"; x.font = '700 124px "Playfair Display"'; x.fillText(fmtT(rec.totalTime), W/2, y);
+    y += 62; x.fillStyle = "#7a2018"; x.font = '400 28px "Special Elite"';
+    const d = new Date(rec.ts || Date.now()).toLocaleDateString(EN ? "en-GB" : "nb-NO", { day:"numeric", month:"long", year:"numeric" });
+    // plasseringen kommer bare med når laget er i øvre halvdel: bildet skal være noe de vil dele
+    let rank = $("#final-rank").textContent.replace(/[🏆🥈🥉!]/gu,"").trim();
+    const rm = rank.match(/^(\d+)\D+(\d+)/); if(rm && +rm[1] > +rm[2]/2) rank = "";
+    x.fillText(fitText(x, rank ? `${rank} · ${d}` : d, 900), W/2, y);
+    x.fillStyle = "#665844"; x.font = '400 24px "Special Elite"'; spacedText(x, "HOTELLMYSTERIET.NO", W/2, H-62, 6);
+    return await new Promise((res, rej)=> c.toBlob(b=> b ? res(b) : rej(new Error("toBlob")), "image/jpeg", .9));
+  } finally { URL.revokeObjectURL(url); }
+}
 
 /* =========================================================================
    NAV
@@ -1703,7 +1892,7 @@ function resumeBoard(sess){
   state.solved = Array.isArray(sess.solved) ? sess.solved.slice() : [];
   state.followUpPart1 = sess.followUpPart1 || null;
   $("#board-name").textContent = hudName(state.mystery.name); $("#board-name").title = state.mystery.name;
-  buildBoard();
+  buildBoard(); loadPeers();
   for(let t=0;t<state.currentTask;t++){
     const c=$(`.evid[data-idx="${t+1}"]`), task=state.mystery.tasks[t]; if(!c) continue;
     const gaveUp = !!(state.taskStats[t] && state.taskStats[t].gaveUp);

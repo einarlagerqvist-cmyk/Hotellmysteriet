@@ -281,6 +281,8 @@ button{ font-family:inherit; cursor:pointer; border:none; background:none; color
 .solved-answer .val{ font-family:'Caveat',cursive; font-weight:700; font-size:1.7rem; color:var(--string); line-height:1.05; margin-top:2px; }
 .solved-answer .explain{ font-family:'Newsreader',Georgia,serif; font-weight:400; font-size:.85rem; line-height:1.5; color:var(--ink-soft); margin-top:8px; }
 .solved-answer .explain:empty{ display:none; }
+.split-note{ margin-top:12px; padding:9px 12px 10px; background:var(--legal); border:1px solid rgba(22,49,92,.28); border-radius:2px; font-family:'Special Elite',monospace; font-size:.8rem; line-height:1.45; color:var(--ink); animation:stepIn .4s var(--ease-out) .45s both; }
+.split-note__lbl{ display:block; margin-bottom:3px; font-size:.56rem; letter-spacing:.22em; text-transform:uppercase; color:var(--pen); }
 .solved-answer .reward-img{ display:block; width:100%; margin-top:12px; border-radius:6px; box-shadow:0 6px 18px rgba(60,40,20,.3); }
 
 .evid-images{ display:flex; flex-wrap:wrap; gap:14px; margin-top:16px; }
@@ -419,6 +421,24 @@ button{ font-family:inherit; cursor:pointer; border:none; background:none; color
 .result-hero__team{ font-family:'Special Elite',monospace; font-size:.66rem; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-soft); margin-bottom:10px; overflow-wrap:anywhere; }
 .result-hero__share{ display:inline-block; margin-top:12px; min-height:44px; padding:10px 20px; font-family:'Special Elite',monospace; font-size:.7rem; letter-spacing:.12em; text-transform:uppercase; color:var(--ink); background:transparent; border:1px solid rgba(60,40,18,.35); border-radius:3px; }
 .result-hero__share[hidden]{ display:none; }
+.result-hero__selfie{ display:block; width:100%; max-width:300px; margin:16px auto 0; min-height:48px; padding:12px 20px; font-family:'Special Elite',monospace; font-size:.8rem; letter-spacing:.12em; text-transform:uppercase; color:var(--paper); background:var(--accent,#6b4c2e); border-radius:3px; }
+.result-hero__selfie::before{ content:"◉ "; }
+.result-hero__selfie + input + .result-hero__share{ margin-top:10px; }
+
+/* Lagbilde */
+.selfie{ position:fixed; inset:0; z-index:108; display:none; align-items:safe center; justify-content:center; overflow-y:auto; padding:20px; background:rgba(14,8,3,.98); }
+.selfie.open{ display:flex; animation:fade .2s ease both; }
+.selfie__card{ width:min(100%,420px); margin:auto 0; text-align:center; color:var(--paper); }
+.selfie__h{ font-family:'Playfair Display',serif; font-weight:700; font-size:1.4rem; margin-bottom:14px; }
+.selfie__img{ display:block; width:100%; height:auto; border-radius:3px; box-shadow:0 14px 34px rgba(0,0,0,.5); }
+.selfie__busy{ font-family:'Special Elite',monospace; font-size:.85rem; color:var(--paper-edge); min-height:1.2em; margin:8px 0; }
+.selfie__busy:empty{ display:none; }
+.selfie__primary,.selfie__secondary{ display:block; width:100%; margin-top:12px; min-height:48px; padding:13px 18px; border-radius:3px; font-family:'Special Elite',monospace; font-size:.82rem; letter-spacing:.1em; text-transform:uppercase; text-decoration:none; }
+.selfie__primary{ background:var(--paper); color:var(--ink); }
+.selfie__secondary{ background:transparent; color:var(--paper); border:1px solid rgba(244,236,216,.4); }
+.selfie__note{ margin-top:12px; font-size:.72rem; color:rgba(244,236,216,.65); }
+.selfie__close{ margin-top:10px; min-height:44px; padding:8px 20px; color:var(--paper-edge); font-size:.8rem; letter-spacing:.12em; text-transform:uppercase; text-decoration:underline; text-underline-offset:3px; }
+.selfie [hidden]{ display:none !important; }
 .reward-box{ margin:0 0 16px; }
 .reward-box img{ width:100%; border-radius:8px; box-shadow:0 8px 22px rgba(60,40,20,.35); display:block; }
 .reward-box img + img{ margin-top:14px; }
