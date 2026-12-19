@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Special+Elite&family=Caveat:wght@600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20261217b">
+<link rel="stylesheet" href="style.css?v=20261219a">
 </head>
 <body>
 <div class="app">
@@ -337,8 +337,58 @@ function beginInvestigation(){
   advanceCamera(1);
 }
 
+/* ---- mobilvisning: ett bevis om gangen med vanlig rulling ----
+   Tavla med dra-og-zoom-kamera er en stor flate som telefonen må tegne om ved hver bevegelse, og den får
+   ikke telefonens egen myke rulling. På berøringsskjermer og smale vinduer vises derfor bare kortet laget
+   står på, over korken, og alle kamerakallene under (camForCard, cameraTo, setCam ...) blir til «vis dette
+   kortet og rull til dette feltet». ?flat=1 / ?flat=0 overstyrer valget ved testing. */
+let FLAT = false, flatCard = null, flatAnim = null, pendingFlat = null;
+function decideFlat(){
+  const q = new URLSearchParams(location.search).get("flat");
+  FLAT = q==="1" ? true : q==="0" ? false : matchMedia("(pointer: coarse), (max-width: 760px)").matches;
+  $(".board").classList.toggle("board--flat", FLAT);
+  flatCard = null; pendingFlat = null; if(flatAnim){ flatAnim.cancel(); flatAnim = null; }
+  if(FLAT){ const w=$("#world"); w.style.transform=""; w.style.willChange=""; w.style.width=""; w.style.height=""; $("#viewport").scrollTop = 0; setHudVar(); }
+}
+function setHudVar(){ $(".board").style.setProperty("--hud-h", hudReserve()+"px"); }
+function cardIdx(c){ return c.dataset.idx==="brief" ? 0 : +c.dataset.idx; }
+// Rull akkurat så langt at el synes (over tastaturet og «Tilbake»-knappen), men aldri så langt at toppen havner under toppfeltet.
+function flatEnsure(el, smooth){
+  if(!el || !el.offsetParent) return;
+  const vp=$("#viewport"), vr=vp.getBoundingClientRect(), r=el.getBoundingClientRect(), vv=window.visualViewport;
+  const homeH = $("#btn-board-home").hidden ? 0 : 72;
+  const visBottom = Math.min(vr.bottom, vv ? vv.offsetTop+vv.height : innerHeight) - 18 - homeH;
+  const visTop = vr.top + hudReserve() + 6;
+  let d = 0;
+  if(r.bottom > visBottom) d = r.bottom - visBottom;
+  if(r.top - d < visTop) d = r.top - visTop;
+  if(Math.abs(d) > 2) vp.scrollBy({ top:d, behavior:(smooth && !reduceMotion) ? "smooth" : "auto" });
+}
+function flatShow(t, animate){
+  let card = t && t.card;
+  if(!t || t.overview){ if(flatCard && flatCard.isConnected) return; card = activeCard(); }
+  if(!card) return;
+  if(card !== flatCard){
+    const had = flatCard && flatCard.isConnected, dir = had ? Math.sign(cardIdx(card)-cardIdx(flatCard)) : 0;
+    $$(".evid.is-shown", $("#world")).forEach(c=>c.classList.remove("is-shown"));
+    card.classList.add("is-shown"); flatCard = card; $("#viewport").scrollTop = 0;
+    if(flatAnim){ flatAnim.cancel(); flatAnim = null; }
+    if(!reduceMotion && card.animate && (animate || !had)){
+      const from = dir>0 ? "translate3d(48px,0,0) rotate(1.6deg)" : dir<0 ? "translate3d(-48px,0,0) rotate(-1.6deg)" : "translate3d(0,-16px,0) scale(1.015)";
+      const a = card.animate([{ transform:from, opacity:0 }, { transform:"none", opacity:1 }], { duration: had ? 380 : 520, easing:"cubic-bezier(.16,1,.3,1)" });
+      flatAnim = a; const clear = ()=>{ if(flatAnim===a) flatAnim = null; }; a.onfinish = clear; a.oncancel = clear;
+    }
+  }
+  const f = t && t.focusEl;
+  if(f && card.contains(f)){
+    if(flatAnim) flatAnim.finished.then(()=> flatEnsure(f, true), ()=>{});
+    else flatEnsure(f, animate);
+  }
+}
+
 function buildBoard(){
   const world = $("#world");
+  decideFlat();
   stopAllAudio(); audioStops.clear();
   $$(".evid,.decor", world).forEach(n=>n.remove());
   world.appendChild(makeBriefCard());
@@ -885,6 +935,7 @@ function updateProgress(){
 /* ---- layout (2D serpentine) ---- */
 function placeDecor(d,x,y,cellW,cellH,seed){ const jx=((seed*53)%48)-24, jy=((seed*29)%40)-20; d.style.left=Math.round(x+(cellW-d.offsetWidth)/2+jx)+"px"; d.style.top=Math.round(y+(cellH-d.offsetHeight)/2+jy)+"px"; }
 function layoutBoard(){
+  if(FLAT) return;
   const vp=$("#viewport"), world=$("#world");
   const cards=$$(".evid", world), decor=$$(".decor", world);
   if(!cards.length) return;
@@ -923,13 +974,14 @@ function layoutBoard(){
 // that amount relative to the fixed .hud until the page reloads. Snap it back.
 (function guardViewportScroll(){
   const vp = $("#viewport");
-  vp.addEventListener("scroll", ()=>{ if(vp.scrollTop || vp.scrollLeft){ vp.scrollTop = 0; vp.scrollLeft = 0; } }, {passive:true});
+  vp.addEventListener("scroll", ()=>{ if(!FLAT && (vp.scrollTop || vp.scrollLeft)){ vp.scrollTop = 0; vp.scrollLeft = 0; } }, {passive:true});
 })();
 const cam = { x:0, y:0, s:1 }; let camRAF=null;
 let sharpT=null;   // eget grafikklag mens kameraet flytter seg (billig), tegnes skarpt når det står stille
-function applyCam(){ const w=$("#world"); w.style.willChange="transform"; w.style.transform = `translate3d(${cam.x.toFixed(2)}px, ${cam.y.toFixed(2)}px, 0) scale(${cam.s.toFixed(4)})`;
+function applyCam(){ if(FLAT){ const t=pendingFlat; pendingFlat=null; flatShow(t || {overview:true}, false); return; }
+  const w=$("#world"); w.style.willChange="transform"; w.style.transform = `translate3d(${cam.x.toFixed(2)}px, ${cam.y.toFixed(2)}px, 0) scale(${cam.s.toFixed(4)})`;
   clearTimeout(sharpT); sharpT=setTimeout(()=>{ if(!$("#viewport").classList.contains("is-dragging")) w.style.willChange="auto"; }, 250); }
-function setCam(t){ cam.x=t.x; cam.y=t.y; cam.s=t.s; }
+function setCam(t){ if(FLAT){ pendingFlat=t; return; } cam.x=t.x; cam.y=t.y; cam.s=t.s; }
 function vpSize(){ const vp=$("#viewport"); return {vw:vp.clientWidth, vh:vp.clientHeight}; }
 function worldSize(){ const w=$("#world"); return {ww:parseFloat(w.style.width)||w.offsetWidth, wh:parseFloat(w.style.height)||w.offsetHeight}; }
 function camForPoint(wx,wy,s){ const {vw,vh}=vpSize(); return {x:vw/2-wx*s, y:vh/2-wy*s, s}; }
@@ -946,6 +998,7 @@ function scaleForCard(card){
 function offsetWithin(el, card){ let y=0; for(let n=el; n && n!==card; n=n.offsetParent) y+=n.offsetTop; return y; }
 // focusEl (optional): on a card taller than the screen, scroll just far enough to show it.
 function camForCard(card, focusEl){
+  if(FLAT) return { card, focusEl };
   const {vw,vh}=vpSize(); const s=scaleForCard(card); const reserve=hudReserve();
   const cx=card.offsetLeft+card.offsetWidth/2, x=vw/2-cx*s, h=card.offsetHeight;
   if(h*s <= vh-reserve-36) return { x, y:(reserve+(vh-reserve)/2)-(card.offsetTop+h/2)*s, s };
@@ -958,10 +1011,11 @@ function camForCard(card, focusEl){
   }
   return { x, y, s };
 }
-function camForOverview(){ const {vw,vh}=vpSize(); const {ww,wh}=worldSize(); const s=Math.min(vw/ww, vh/wh)*0.86; return camForPoint(ww/2, wh/2, s); }
+function camForOverview(){ if(FLAT) return { overview:true }; const {vw,vh}=vpSize(); const {ww,wh}=worldSize(); const s=Math.min(vw/ww, vh/wh)*0.86; return camForPoint(ww/2, wh/2, s); }
 function stopCam(){ if(camRAF){ cancelAnimationFrame(camRAF); camRAF=null; } }
 function cameraTo(t, dur, cb){
   stopCam(); showHome(false);
+  if(FLAT){ flatShow(t, dur>0); if(cb){ if(flatAnim) flatAnim.finished.then(cb, cb); else cb(); } return; }
   if(reduceMotion || dur<=0){ setCam(t); applyCam(); cb&&cb(); return; }
   const s0={...cam}, t0=performance.now();
   function frame(now){ const k=Math.min(1,(now-t0)/dur), e=easeIO(k); cam.x=s0.x+(t.x-s0.x)*e; cam.y=s0.y+(t.y-s0.y)*e; cam.s=s0.s+(t.s-s0.s)*e; applyCam(); if(k<1) camRAF=requestAnimationFrame(frame); else { camRAF=null; cb&&cb(); } }
@@ -975,6 +1029,7 @@ function showLock(card){
 let flySkip = null;   // satt mens kameraet flyr til neste bevis: et trykk på tavlen hopper rett frem
 function advanceCamera(idx){
   const card = $(`.evid[data-idx="${idx===0?'brief':idx}"]`); if(!card) return;
+  if(FLAT){ cameraTo(camForCard(card), 1); showLock(card); focusActive(); return; }
   if(reduceMotion){ drawStrings(); cameraTo(camForCard(card),0); showLock(card); focusActive(); return; }
   state.flying=true; $("#hud").classList.add("hud--dim");
   let landTimer=null;
@@ -1035,7 +1090,7 @@ function zoomAt(px,py,factor){
     swallowClick=true; setTimeout(()=>{ swallowClick=false; },60);
   }
   vp.addEventListener("pointerdown", e=>{
-    if(state.flying || (e.pointerType==="mouse" && e.button!==0)) return;
+    if(FLAT || state.flying || (e.pointerType==="mouse" && e.button!==0)) return;
     const field=e.target.closest("input,textarea");
     if(field && (e.pointerType==="mouse" || field===document.activeElement)) return;   // leave text editing alone
     pts.set(e.pointerId, {x:e.clientX, y:e.clientY, x0:e.clientX, y0:e.clientY});
@@ -1059,8 +1114,9 @@ function zoomAt(px,py,factor){
   vp.addEventListener("pointerup", end);
   vp.addEventListener("pointercancel", end);
   vp.addEventListener("click", e=>{ if(swallowClick){ e.stopPropagation(); e.preventDefault(); } }, true);
-  vp.addEventListener("dragstart", e=> e.preventDefault());
+  vp.addEventListener("dragstart", e=>{ if(!FLAT) e.preventDefault(); });
   vp.addEventListener("wheel", e=>{
+    if(FLAT) return;   // vanlig rulling
     e.preventDefault(); if(state.flying) return;
     stopCam();
     const unit = e.deltaMode===1 ? 16 : 1;
@@ -1082,7 +1138,7 @@ function lookBack(idx){
 /* ---- red string ---- */
 function pinAnchor(card){ return { x: card.offsetLeft + card.offsetWidth/2, y: card.offsetTop - 2 }; }
 function drawStrings(){
-  const world=$("#world"), svg=$("#strings"); if(!world||!svg||!state.mystery) return;
+  const world=$("#world"), svg=$("#strings"); if(FLAT||!world||!svg||!state.mystery) return;
   const cards=$$(".evid", world); if(cards.length<2) return;
   const w=parseFloat(world.style.width)||world.clientWidth, h=parseFloat(world.style.height)||world.clientHeight;
   svg.setAttribute("width", w); svg.setAttribute("height", h); svg.setAttribute("viewBox", `0 0 ${w} ${h}`); svg.innerHTML="";
@@ -1100,6 +1156,9 @@ function animateStringTo(idx){ drawStrings(); const seg=$("#strings").querySelec
 /* =========================================================================
    FINISH — scoring (verbatim rule), save to Firebase, tidstavle, feedback
    ========================================================================= */
+// Firebase venter på nett før et løfte løses. Med dårlig dekning (kjeller, fjellhotell) skal laget likevel
+// få resultatet: lagringen fortsetter i bakgrunnen, og skjermen venter bare noen sekunder.
+function withTimeout(promise, ms, fallback){ return Promise.race([promise, new Promise(res=> setTimeout(()=>res(fallback), ms))]); }
 async function finishGame(){
   clearInterval(state.timerInterval);
   SessionStore.clear();
@@ -1107,7 +1166,7 @@ async function finishGame(){
   const penalty = state.hintsUsed*CONFIG.penaltyPerHint + state.gaveUpCount*CONFIG.penaltyPerGiveUp + (state.wrongCount||0)*((state.mystery && state.mystery.penaltyPerWrong)||0);
   const totalTime = state.elapsed + penalty;
   const entry = { team:state.teamName, ...(state.players ? { players:state.players } : {}), time:state.elapsed, hints:state.hintsUsed, gaveUp:state.gaveUpCount, ...(state.wrongCount ? { wrongAnswers:state.wrongCount } : {}), penalty, totalTime, date:new Date().toISOString().split("T")[0], taskStats:state.taskStats };
-  try { await Storage.saveEntry(state.mysteryId, entry); } catch(e){ console.warn("save failed", e); }
+  try { await withTimeout(Storage.saveEntry(state.mysteryId, entry), 2500); } catch(e){ console.warn("save failed", e); }
   const rec = { mysteryId:state.mysteryId, teamName:state.teamName, players:state.players||0, elapsed:state.elapsed, hintsUsed:state.hintsUsed, gaveUpCount:state.gaveUpCount, wrongCount:state.wrongCount||0, totalTime, solved:state.solved, ts:Date.now(), fbSent:false };
   try { localStorage.setItem(RESULT_KEY, JSON.stringify(rec)); } catch(e){}
   await showResult(rec);
@@ -1123,9 +1182,7 @@ async function showResult(rec){
   $("#final-message").textContent = state.mystery.finalMessage || "";
   // alle belønninger (f.eks. rabattkuponger) samles her, ikke bare den fra siste bevis
   $("#final-reward").innerHTML = state.mystery.tasks.filter(t=> t.reward && t.reward.image).map(t=> `<img src="${t.reward.image}" alt="${esc(t.reward.alt||'')}">`).join("");
-  let entries=[]; try { entries = onlyTodayForHafslund(rec.mysteryId, await Storage.getEntries(rec.mysteryId)); } catch(e){ entries=[]; }
-  entries.sort((a,b)=>(a.totalTime||a.time)-(b.totalTime||b.time));
-  renderTidstavle(entries, rec.totalTime);
+  $("#final-rank").textContent=""; $("#tid-list").innerHTML=`<div class="lb-empty">${L("Henter tidstavlen …","Loading the time board …","Hentar tidstavla …")}</div>`;
   $("#tid-sub").textContent = state.mystery.name;
   state.currentRating=0; $("#fb").style.display = rec.fbSent ? "none" : ""; $("#fb-thanks").style.display = rec.fbSent ? "block" : "none"; $("#fb-text").value=""; $$("#fb-stars [data-v]").forEach(s=>{ s.classList.remove("on"); s.setAttribute("aria-pressed","false"); s.setAttribute("aria-label", L(`${s.dataset.v} av 5 stjerner`,`${s.dataset.v} of 5 stars`,`${s.dataset.v} av 5 stjerner`)); }); $("#fb-stars").setAttribute("aria-label", L("Vurdering","Rating","Vurdering"));
   // kompakt resultatbevis: lag og dato over tiden, så et skjermbilde av toppen er nok
@@ -1135,9 +1192,10 @@ async function showResult(rec){
   share.hidden = !navigator.share;
   share.textContent = L("Del resultatet","Share the result","Del resultatet");
   share.onclick = ()=>{
-    const text = L(`${rec.teamName} løste «${state.mystery.name}» på ${fmtT(rec.totalTime)} (${$("#final-rank").textContent}).`,
-                   `${rec.teamName} solved “${state.mystery.name}” in ${fmtT(rec.totalTime)} (${$("#final-rank").textContent}).`,
-                   `${rec.teamName} løyste «${state.mystery.name}» på ${fmtT(rec.totalTime)} (${$("#final-rank").textContent}).`);
+    const rk = $("#final-rank").textContent, tail = rk ? ` (${rk})` : "";
+    const text = L(`${rec.teamName} løste «${state.mystery.name}» på ${fmtT(rec.totalTime)}${tail}.`,
+                   `${rec.teamName} solved “${state.mystery.name}” in ${fmtT(rec.totalTime)}${tail}.`,
+                   `${rec.teamName} løyste «${state.mystery.name}» på ${fmtT(rec.totalTime)}${tail}.`);
     navigator.share({ title: state.mystery.name, text }).catch(()=>{});
   };
   applyIdentity(rec.mysteryId, state.mystery, $(".verdict"), $("#verdict-photo"));
@@ -1150,6 +1208,10 @@ async function showResult(rec){
   more.hidden = !(body.scrollHeight > body.clientHeight + 4);
   if(more.hidden) sol.classList.remove("is-clamped");
   more.onclick = ()=>{ sol.classList.remove("is-clamped"); more.hidden = true; };
+  // tidstavlen fylles inn etterpå, så resultatet vises med en gang selv på tregt nett
+  let entries=null; try { const got = await withTimeout(Storage.getEntries(rec.mysteryId), 6000, null); entries = got ? onlyTodayForHafslund(rec.mysteryId, got) : null; } catch(e){ entries=null; }
+  if(entries){ entries.sort((a,b)=>(a.totalTime||a.time)-(b.totalTime||b.time)); renderTidstavle(entries, rec.totalTime); }
+  else $("#tid-list").innerHTML=`<div class="lb-empty">${L("Fikk ikke hentet tidstavlen. Sjekk nettet og åpne siden på nytt.","Could not load the time board. Check your connection and reload the page.","Fekk ikkje henta tidstavla. Sjekk nettet og opne sida på nytt.")}</div>`;
 }
 function loadResult(){
   try {
@@ -1202,7 +1264,7 @@ $$("#fb-stars [data-v]").forEach(star=>{
 $("#fb-submit").addEventListener("click", async ()=>{
   if(!state.currentRating){ await showAlert(L("Velg en stjernerangering først.","Pick a star rating first."),L("MANGLER STJERNER","MISSING STARS")); return; }
   const fb = { team:state.teamName, rating:state.currentRating, comment:$("#fb-text").value, date:new Date().toISOString() };
-  try { await Storage.saveFeedback(state.mysteryId, fb); } catch(e){}
+  try { await withTimeout(Storage.saveFeedback(state.mysteryId, fb), 4000); } catch(e){}
   $("#fb").style.display="none"; $("#fb-thanks").style.display="block";
   const rec = loadResult(); if(rec){ rec.fbSent = true; try { localStorage.setItem(RESULT_KEY, JSON.stringify(rec)); } catch(e){} }
 });
@@ -1224,6 +1286,7 @@ $("#board-timer").addEventListener("click", ()=>{
 
 let resizeRAF;
 addEventListener("resize", ()=>{ cancelAnimationFrame(resizeRAF); resizeRAF=requestAnimationFrame(()=>{
+  if(FLAT){ setHudVar(); if(kbInput) liftForKeyboard(); return; }
   if(state.mystery && $("#screen-board").classList.contains("is-active")){ layoutBoard(); const c=activeCard(); if(c){ cameraTo(camForCard(c, state.holdEl ? $(".solved-next", c) : kbInput ? $(".answer-area", c) : null),0); if(kbInput) liftForKeyboard(); } }
 }); });
 
@@ -1232,6 +1295,7 @@ const isTouch = matchMedia("(pointer: coarse)").matches || ("ontouchstart" in wi
 let kbInput=null;
 function liftForKeyboard(){
   if(!kbInput) return;
+  if(FLAT){ flatEnsure(kbInput.closest(".answer-row") || kbInput, true); return; }
   const r=kbInput.getBoundingClientRect();
   const target=window.innerHeight*0.34;          // park the field in the top third, safely above the keyboard
   const delta=r.top - target;
