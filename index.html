@@ -174,7 +174,7 @@
 </div>
 
 <!-- Real data + logic (CONFIG, UI_TEXT, Storage, scoring) — verbatim copy of script.js, init() neutralised -->
-<script src="script.js?v=20261217d"></script>
+<script src="script.js?v=20261219a"></script>
 
 <!-- Evidence Board view layer (reuses the globals above; declares nothing that collides) -->
 <script>
@@ -299,7 +299,7 @@ $("#team-input").addEventListener("input", updateBeginEnabled);
 $("#size-input").addEventListener("input", updateBeginEnabled);
 $("#size-input").addEventListener("keydown", e=>{ if(e.key==="Enter" && !$("#btn-begin").disabled) $("#btn-begin").click(); });
 $("#team-input").addEventListener("keydown", e=>{ if(e.key==="Enter" && !$("#btn-begin").disabled) $("#btn-begin").click(); });
-$("#btn-begin").addEventListener("click", ()=>{ state.teamName = $("#team-input").value.trim(); state.players = needsSize() ? readSize() : 0; if(state.teamName && (!needsSize() || state.players)){ Promise.resolve(storageReadyPromise).then(()=> Storage.logStart(state.mysteryId, { team: state.teamName, ...(state.players ? { players: state.players } : {}), date: new Date().toISOString(), ts: Date.now() })).catch(()=>{}); enterBoard(); } });
+$("#btn-begin").addEventListener("click", ()=>{ state.teamName = $("#team-input").value.trim(); state.players = needsSize() ? readSize() : 0; if(state.teamName && (!needsSize() || state.players)){ state.runId = newRunId(); const runId = state.runId; Promise.resolve(storageReadyPromise).then(()=> Storage.logStart(state.mysteryId, { team: state.teamName, ...(state.players ? { players: state.players } : {}), runId, date: new Date().toISOString(), ts: Date.now() })).catch(()=>{}); enterBoard(); } });
 $("#btn-entry-back").addEventListener("click", ()=>{ state.preselected = false; show("menu"); });
 
 /* =========================================================================
@@ -608,6 +608,19 @@ function askHint(i){
   if(state.taskStats[i] && state.taskStats[i].hints) return Promise.resolve(true);
   return showConfirm(L("Hintet legger 5 minutter til tiden deres.","The hint adds 5 minutes to your time.","Hintet legg 5 minutt til tida dykkar."),L("Vis hint","Show hint","Vis hint"),L("Ikke nå","Not now","Ikkje no"),L("VISE HINT?","SHOW HINT?","VISE HINT?"));
 }
+/* Spillerdata til dashbordet: feilsvar (så vi ser riktige svar som avvises) og hvert løste bevis (så vi ser hvor lagene stopper). */
+function runTag(){ return { team: String(state.teamName||"").slice(0,40), ...(state.runId ? { runId: state.runId } : {}), lang: cur, ts: Date.now() }; }
+function logWrongAnswer(idx, text, part2){
+  const t = String(text||"").trim().slice(0,200); if(!t || !state.mysteryId) return;
+  const mid = state.mysteryId, rec = { task: idx, text: t, ...(part2 ? { part: 2 } : {}), ...runTag() };
+  Promise.resolve(storageReadyPromise).then(()=> Storage.logWrong(mid, rec)).catch(()=>{});
+}
+function logStep(idx, gaveUp){
+  const st = state.taskStats[idx-1] || {}, mid = state.mysteryId;
+  const rec = { task: idx, gaveUp: !!gaveUp, hint: !!st.hints, ms: Math.max(0, Math.round(st.timeSpent||0)), ...runTag() };
+  Promise.resolve(storageReadyPromise).then(()=> Storage.logProgress(mid, rec)).catch(()=>{});
+}
+function newRunId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
 function chargeHint(i){ if(!state.taskStats[i].hints){ state.hintsUsed++; state.taskStats[i].hints = 1; SessionStore.save(); return true; } return false; }
 
 function wireCard(el, task, i){
@@ -632,8 +645,12 @@ function wireCard(el, task, i){
       || (Array.isArray(contains) && contains.some(kw=>{
           const k=nrm(kw); if(k.length>0 && v.includes(k)) return true;
           const kwWords = wordsOf(kw); return kwWords.length>0 && kwWords.every(w=>vWords.includes(w));
-        }));
+        }))
+      // små skrivefeil («Jakob» for «Jacob») og svaret i en kort setning («Line Hansen løy»)
+      || (typeof lenientAnswerMatch==="function" && lenientAnswerMatch(rawVal, answers, lenientCtx(fu ? task.followUp : task)));
   }
+  const ctxCache = new Map();
+  function lenientCtx(part){ if(!ctxCache.has(part)) ctxCache.set(part, answerContext(state.mystery, part)); return ctxCache.get(part); }
   function enterFollowUp(ans, animate){
     followUp = true;
     const oldHint = $(".hint", el); if(oldHint) oldHint.remove();   // del 1-hintet hører ikke til del 2, og blokkerte «Vis hint» der
@@ -661,6 +678,7 @@ function wireCard(el, task, i){
       }
     } else {
       input.classList.remove("right"); input.classList.add("wrong");
+      logWrongAnswer(idx, input.value, followUp);
       const wrongMs = (state.mystery && state.mystery.penaltyPerWrong) || 0;   // valgfritt per mysterium
       if(wrongMs){ state.wrongCount = (state.wrongCount||0) + 1; SessionStore.save(); }
       err.textContent = wrongMs ? L(`Feil svar, +${Math.round(wrongMs/60000)} min. Prøv igjen.`,`Wrong answer, +${Math.round(wrongMs/60000)} min. Try again.`) : L("Feil svar. Prøv igjen.","Wrong answer. Try again.");
@@ -713,6 +731,7 @@ function solveCard(el, task, i, shownAnswer, gaveUp, usedFollowUp){
   stopAllAudio();
   kbInput=null; if(document.activeElement && document.activeElement.blur) document.activeElement.blur();   // dismiss the keyboard cleanly before the camera moves
   state.taskStats[i].timeSpent = Date.now() - state.taskStartTime;
+  logStep(i+1, gaveUp);
   const rec = { a: String(shownAnswer||"").trim(), g: !!gaveUp, f: !!usedFollowUp };
   state.solved[i] = rec; state.followUpPart1 = null;
   fillSolved(el, task, rec);
@@ -1165,8 +1184,14 @@ async function finishGame(){
   state.elapsed = (state.finishedAt || Date.now()) - state.startTime;
   const penalty = state.hintsUsed*CONFIG.penaltyPerHint + state.gaveUpCount*CONFIG.penaltyPerGiveUp + (state.wrongCount||0)*((state.mystery && state.mystery.penaltyPerWrong)||0);
   const totalTime = state.elapsed + penalty;
-  const entry = { team:state.teamName, ...(state.players ? { players:state.players } : {}), time:state.elapsed, hints:state.hintsUsed, gaveUp:state.gaveUpCount, ...(state.wrongCount ? { wrongAnswers:state.wrongCount } : {}), penalty, totalTime, date:new Date().toISOString().split("T")[0], taskStats:state.taskStats };
-  try { await withTimeout(Storage.saveEntry(state.mysteryId, entry), 2500); } catch(e){ console.warn("save failed", e); }
+  const entry = { team:state.teamName, ...(state.players ? { players:state.players } : {}), time:state.elapsed, hints:state.hintsUsed, gaveUp:state.gaveUpCount, ...(state.wrongCount ? { wrongAnswers:state.wrongCount } : {}), penalty, totalTime, date:new Date().toISOString().split("T")[0], taskStats:state.taskStats, ...(state.runId ? { runId:state.runId } : {}) };
+  // Resultatet legges i kø på telefonen før det sendes, så det ikke går tapt på dårlig wifi:
+  // uten svar innen 2,5 s vises resultatet likevel, og køen sendes når nettet er tilbake (eller neste gang siden åpnes).
+  await withTimeout(Promise.resolve(storageReadyPromise), 3000).catch(()=>{});
+  const pending = { mysteryId:state.mysteryId, key:Storage.newEntryKey(state.mysteryId), entry, ts:Date.now() };
+  PendingResults.add(pending);
+  if(Storage._firebase){ const sent = PendingResults.send(pending); await withTimeout(sent, 2500, false); }
+  else Storage._local.saveEntry(state.mysteryId, entry);   // uten Firebase: lokal tidstavle nå, køen sendes når Firebase virker igjen
   const rec = { mysteryId:state.mysteryId, teamName:state.teamName, players:state.players||0, elapsed:state.elapsed, hintsUsed:state.hintsUsed, gaveUpCount:state.gaveUpCount, wrongCount:state.wrongCount||0, totalTime, solved:state.solved, ts:Date.now(), fbSent:false };
   try { localStorage.setItem(RESULT_KEY, JSON.stringify(rec)); } catch(e){}
   await showResult(rec);
@@ -1209,7 +1234,10 @@ async function showResult(rec){
   if(more.hidden) sol.classList.remove("is-clamped");
   more.onclick = ()=>{ sol.classList.remove("is-clamped"); more.hidden = true; };
   // tidstavlen fylles inn etterpå, så resultatet vises med en gang selv på tregt nett
-  let entries=null; try { const got = await withTimeout(Storage.getEntries(rec.mysteryId), 6000, null); entries = got ? onlyTodayForHafslund(rec.mysteryId, got) : null; } catch(e){ entries=null; }
+  // etter omlasting kan resultatet vises før Firebase er koblet til: vent på den, ellers leses en tom lokal liste
+  let entries=null; try { await withTimeout(Promise.resolve(storageReadyPromise), 4000); const got = await withTimeout(Storage.getEntries(rec.mysteryId), 6000, null); entries = got ? onlyTodayForHafslund(rec.mysteryId, got) : null; } catch(e){ entries=null; }
+  // eget resultat som fortsatt venter i køen (dårlig nett): vis plasseringen likevel
+  if(entries && !entries.some(e=> e.team===rec.teamName && (e.totalTime||e.time)===rec.totalTime)) entries.push({ team:rec.teamName, time:rec.elapsed, totalTime:rec.totalTime });
   if(entries){ entries.sort((a,b)=>(a.totalTime||a.time)-(b.totalTime||b.time)); renderTidstavle(entries, rec.totalTime); }
   else $("#tid-list").innerHTML=`<div class="lb-empty">${L("Fikk ikke hentet tidstavlen. Sjekk nettet og åpne siden på nytt.","Could not load the time board. Check your connection and reload the page.","Fekk ikkje henta tidstavla. Sjekk nettet og opne sida på nytt.")}</div>`;
 }
@@ -1263,7 +1291,7 @@ $$("#fb-stars [data-v]").forEach(star=>{
 });
 $("#fb-submit").addEventListener("click", async ()=>{
   if(!state.currentRating){ await showAlert(L("Velg en stjernerangering først.","Pick a star rating first."),L("MANGLER STJERNER","MISSING STARS")); return; }
-  const fb = { team:state.teamName, rating:state.currentRating, comment:$("#fb-text").value, date:new Date().toISOString() };
+  const fb = { team:state.teamName, rating:state.currentRating, comment:$("#fb-text").value.slice(0,2000), date:new Date().toISOString() };
   try { await withTimeout(Storage.saveFeedback(state.mysteryId, fb), 4000); } catch(e){}
   $("#fb").style.display="none"; $("#fb-thanks").style.display="block";
   const rec = loadResult(); if(rec){ rec.fbSent = true; try { localStorage.setItem(RESULT_KEY, JSON.stringify(rec)); } catch(e){} }
@@ -1564,6 +1592,9 @@ async function ebInit(){
   if(EN){ document.documentElement.lang="en"; applyEnLabels(); }
   renderArchive();
   storageReadyPromise = Storage.init();   // loads Firebase SDK + connects (old times become available)
+  // resultater som ikke kom fram sist (dårlig nett), sendes nå og når nettet kommer tilbake
+  storageReadyPromise.then(()=> PendingResults.flush()).catch(()=>{});
+  window.addEventListener("online", ()=> PendingResults.flush());
 
   const params = new URLSearchParams(location.search);
 
@@ -1608,7 +1639,7 @@ async function ebInit(){
 
 function resumeBoard(sess){
   const m = raw(sess.mysteryId); if(!m) return;
-  state.mysteryId=sess.mysteryId; state.teamName=sess.teamName; state.players=sess.players||0; state.startTime=sess.startTime;
+  state.mysteryId=sess.mysteryId; state.teamName=sess.teamName; state.players=sess.players||0; state.startTime=sess.startTime; state.runId=sess.runId||null;
   state.currentTask=sess.currentTask||0; state.hintsUsed=sess.hintsUsed||0; state.gaveUpCount=sess.gaveUpCount||0; state.wrongCount=sess.wrongCount||0;
   state.unlockedLocks = Array.isArray(sess.unlockedLocks) ? sess.unlockedLocks.slice() : [];
   state.timerVisible = sess.timerVisible!==false; state.mystery=getMystery(m); state.started=true;

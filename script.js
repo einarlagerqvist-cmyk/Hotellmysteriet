@@ -2315,6 +2315,51 @@ const Storage = {
     async logVisit(mysteryId, visit) {
         if (this._firebase) { try { await this._firebase.ref(`visits/${mysteryId}`).push(visit); return; } catch (e) {} }
         this._local.logVisit(mysteryId, visit);
+    },
+    // Ett løst (eller oppgitt) bevis. Sammen med starts viser det hvor lagene stopper opp.
+    async logProgress(mysteryId, step) {
+        if (this._firebase) { try { await this._firebase.ref(`progress/${mysteryId}`).push(step); } catch (e) {} }
+    },
+    // Nøkkel for et resultat før det sendes, så samme resultat kan sendes på nytt uten å bli dobbelt.
+    newEntryKey(mysteryId) {
+        if (this._firebase) return this._firebase.ref(`times/${mysteryId}`).push().key;
+        return "l" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    },
+    async saveEntryAt(mysteryId, key, entry) {
+        if (!this._firebase) throw new Error("no-firebase");
+        await this._firebase.ref(`times/${mysteryId}/${key}`).set(entry);
+    }
+};
+
+// ============================================================
+//  RESULTATER SOM VENTER PÅ NETT
+//  Et ferdig resultat legges her før det sendes, og fjernes først når databasen har bekreftet det.
+//  Uten nett (dårlig hotell-wifi) sendes det på nytt neste gang siden åpnes, eller når nettet kommer tilbake.
+//  Databasen godtar bare én skriving per nøkkel, så et resultat kan aldri bli lagret to ganger.
+// ============================================================
+const PENDING_KEY = "hotellmysteriet_pending";
+const PENDING_TTL = 14 * 24 * 3600 * 1000;
+const PendingResults = {
+    all() { try { return JSON.parse(localStorage.getItem(PENDING_KEY)) || []; } catch (e) { return []; } },
+    _write(list) { try { if (list.length) localStorage.setItem(PENDING_KEY, JSON.stringify(list)); else localStorage.removeItem(PENDING_KEY); } catch (e) {} },
+    add(p) { this._write(this.all().filter(x => x.key !== p.key).concat([p])); },
+    remove(key) { this._write(this.all().filter(x => x.key !== key)); },
+    // Sender ett resultat. Avvist av reglene betyr at det allerede er lagret (eller aldri kan lagres): da er det ferdig.
+    send(p) {
+        return Storage.saveEntryAt(p.mysteryId, p.key, p.entry).then(
+            () => { this.remove(p.key); return true; },
+            e => { if (/permission/i.test(String((e && (e.code || e.message)) || e))) this.remove(p.key); return false; });
+    },
+    _busy: false,
+    async flush() {
+        if (this._busy || !Storage._firebase) return;
+        this._busy = true;
+        try {
+            for (const p of this.all()) {
+                if (!p || !p.key || Date.now() - (p.ts || 0) > PENDING_TTL) { this.remove(p && p.key); continue; }
+                await this.send(p);
+            }
+        } finally { this._busy = false; }
     }
 };
 
@@ -2326,7 +2371,7 @@ const SessionStore = {
     save() {
         if (!state.startTime) return;
         const data = {
-            mysteryId: state.mysteryId, teamName: state.teamName, players: state.players || 0, startTime: state.startTime,
+            mysteryId: state.mysteryId, teamName: state.teamName, players: state.players || 0, startTime: state.startTime, runId: state.runId || null,
             currentTask: state.currentTask, hintsUsed: state.hintsUsed, gaveUpCount: state.gaveUpCount, wrongCount: state.wrongCount || 0,
             timerVisible: state.timerVisible, taskStats: state.taskStats, taskStartTime: state.taskStartTime,
             unlockedLocks: state.unlockedLocks || [],
@@ -2359,6 +2404,82 @@ function escapeHtml(str) { const d = document.createElement("div"); d.textConten
 function normalizeAnswer(str) { return str.trim().toUpperCase().replace(/\s+/g, ""); }
 function wordsOfAnswer(str) { return str.trim().toUpperCase().replace(/[.,!?;:"'«»]/g, "").split(/\s+/).filter(Boolean); }
 function sortedWordKey(str) { return wordsOfAnswer(str).slice().sort().join(" "); }
+
+// ------------------------------------------------------------
+//  Romslig svarsjekk: små skrivefeil og svaret i en kort setning.
+//  Brukes bare når det vanlige, eksakte sjekket ikke traff. Svar med tall
+//  (rom, år, koder) må fortsatt være eksakte.
+// ------------------------------------------------------------
+// Antall skrivefeil mellom a og b (en bokstav for mye, for lite, feil, eller to som har byttet plass),
+// men avbryter når det blir mer enn max.
+function editDistance(a, b, max) {
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    let prev2 = null, prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+        const cur = [i]; let rowMin = i;
+        for (let j = 1; j <= b.length; j++) {
+            let d = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+            if (prev2 && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d = Math.min(d, prev2[j - 2] + 1);
+            cur[j] = d; if (d < rowMin) rowMin = d;
+        }
+        if (rowMin > max) return max + 1;
+        prev2 = prev; prev = cur;
+    }
+    return prev[b.length];
+}
+// Ett ord tåler én skrivefeil når det har minst 5 bokstaver og ingen tall. Kortere ord og tall må være eksakte.
+function typoTolerance(s) { return (/\d/.test(s) || s.length < 5) ? 0 : 1; }
+// x (skrevet) regnes som ordet w (fasit) ved én skrivefeil, men ikke når x selv er et annet ord fra mysteriet
+// («Jansen» er en annen person, ikke en skrivefeil for «Hansen»).
+function sameWord(x, w, known) {
+    if (x === w) return true;
+    if (typoTolerance(w) === 0 || (known && known.has(x))) return false;
+    return editDistance(x, w, 1) <= 1;
+}
+// Ord som gjør et romslig svar ugyldig: nekting («ikke Line») og opplisting («Line eller Marcus»).
+const ANSWER_BLOCK_WORDS = new Set(["IKKE", "IKKJE", "INGEN", "ALDRI", "NOT", "NEVER", "ISNT", "WASNT", "DIDNT", "NEI", "ELLER", "OR", "OG", "AND"]);
+// Grunnlaget for den romslige sjekken av én del av et bevis (oppgaven eller del 2):
+//   other: ord fra fasit på andre bevis og deler. Et setningssvar som også nevner ett av dem, er trolig gjetting.
+//   known: alle ord i mysteriets tekster. Et ord som finnes der, er et ekte ord og ikke en skrivefeil.
+function answerContext(mystery, part) {
+    const own = new Set(), other = new Set(), known = new Set();
+    const ans = t => [].concat((t && t.answer) || []).map(String);
+    ans(part).forEach(a => wordsOfAnswer(a).forEach(w => own.add(w)));
+    const parts = [];
+    ((mystery && mystery.tasks) || []).forEach(t => { parts.push(t); if (t.followUp) parts.push(t.followUp); });
+    parts.filter(t => t !== part).forEach(t => ans(t).forEach(a => {
+        const ws = wordsOfAnswer(a);
+        ws.forEach(w => { if (!own.has(w) && (/\d/.test(w) || w.length >= 4 || (ws.length === 1 && w.length >= 3))) other.add(w); });
+    }));
+    const walk = o => { if (typeof o === "string") wordsOfAnswer(o).forEach(w => { if (w.length >= 4) known.add(w); });
+        else if (o && typeof o === "object") Object.values(o).forEach(walk); };
+    walk(mystery);
+    return { other, known };
+}
+// Sann når svaret bare har små skrivefeil («Jakob Juel» for «Jacob Juel») eller står i en kort setning («Line Hansen løy»).
+// Brukes bare når den vanlige, eksakte sjekken ikke traff. Svar med tall (rom, år, koder) må fortsatt være eksakte.
+function lenientAnswerMatch(rawVal, answers, ctx) {
+    const vWords = wordsOfAnswer(String(rawVal || "")); if (!vWords.length) return false;
+    const known = ctx && ctx.known, other = ctx && ctx.other;
+    return answers.some(a => {
+        const aWords = wordsOfAnswer(String(a));
+        if (!aWords.length || aWords.some(w => /\d/.test(w))) return false;
+        if (vWords.some(w => ANSWER_BLOCK_WORDS.has(w) && !aWords.includes(w))) return false;
+        // skrivefeil, samme antall ord: hvert ord tåler én feil
+        if (vWords.length === aWords.length && aWords.every((w, k) => sameWord(vWords[k], w, known))) return true;
+        // skrivefeil der mellomrommet mangler eller er ekstra («jakobjuel» / «rosen krantz»)
+        if ((vWords.length === 1 || aWords.length === 1) && vWords.length !== aWords.length) {
+            const v = vWords.join(""), n = aWords.join("");
+            if (typoTolerance(n) > 0 && !(known && vWords.length === 1 && known.has(v)) && editDistance(v, n, 1) <= 1) return true;
+        }
+        // svaret i en kort setning, uten andre beviss fasit ved siden av
+        if (aWords.join("").length < 3 || vWords.length <= aWords.length || vWords.length > aWords.length + 5) return false;
+        if (other && vWords.some(w => !aWords.includes(w) && [...other].some(o => sameWord(w, o, known)))) return false;
+        for (let s = 0; s + aWords.length <= vWords.length; s++)
+            if (aWords.every((w, k) => sameWord(vWords[s + k], w, known))) return true;
+        return false;
+    });
+}
 
 function applyLanguage() {
     document.documentElement.lang = LANG;

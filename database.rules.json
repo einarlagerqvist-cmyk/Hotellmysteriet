@@ -6,7 +6,27 @@
       "$mysteryId": {
         "$entryId": {
           ".write": "!data.exists() && newData.exists()",
-          ".validate": "newData.hasChildren(['team', 'time', 'date', 'hints', 'totalTime'])"
+          ".validate": "$mysteryId.matches(/^[a-z0-9-]{1,40}$/) && newData.hasChildren(['team', 'time', 'date', 'hints', 'totalTime'])",
+          "team": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40" },
+          "players": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 99" },
+          "time": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 86400000" },
+          "totalTime": { ".validate": "newData.isNumber() && newData.val() >= 300000 && newData.val() <= 172800000" },
+          "penalty": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 86400000" },
+          "hints": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 50" },
+          "gaveUp": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 50" },
+          "wrongAnswers": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000" },
+          "date": { ".validate": "newData.isString() && newData.val().length <= 30" },
+          "runId": { ".validate": "newData.isString() && newData.val().length <= 30" },
+          "taskStats": {
+            "$i": {
+              ".validate": "$i.matches(/^[0-9]{1,2}$/)",
+              "hints": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 50" },
+              "gaveUp": { ".validate": "newData.isBoolean()" },
+              "timeSpent": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+              "$other": { ".validate": false }
+            }
+          },
+          "$other": { ".validate": false }
         }
       }
     },
@@ -15,7 +35,13 @@
       ".write": "auth != null && auth.uid === 'rwf8XLCOecPCNi6eO023kH9U0q72'",
       "$mysteryId": {
         "$entryId": {
-          ".write": "!data.exists() && newData.exists()"
+          ".write": "!data.exists() && newData.exists()",
+          ".validate": "$mysteryId.matches(/^[a-z0-9-]{1,40}$/) && newData.hasChildren(['rating'])",
+          "team": { ".validate": "newData.isString() && newData.val().length <= 40" },
+          "rating": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5" },
+          "comment": { ".validate": "newData.isString() && newData.val().length <= 2000" },
+          "date": { ".validate": "newData.isString() && newData.val().length <= 30" },
+          "$other": { ".validate": false }
         }
       }
     },
@@ -24,7 +50,14 @@
       ".write": "auth != null && auth.uid === 'rwf8XLCOecPCNi6eO023kH9U0q72'",
       "$mysteryId": {
         "$entryId": {
-          ".write": "!data.exists() && newData.exists()"
+          ".write": "!data.exists() && newData.exists()",
+          ".validate": "$mysteryId.matches(/^[a-z0-9-]{1,40}$/)",
+          "team": { ".validate": "newData.isString() && newData.val().length <= 40" },
+          "players": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 99" },
+          "runId": { ".validate": "newData.isString() && newData.val().length <= 30" },
+          "date": { ".validate": "newData.isString() && newData.val().length <= 30" },
+          "ts": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
         }
       }
     },
@@ -33,7 +66,35 @@
       ".write": "auth != null && auth.uid === 'rwf8XLCOecPCNi6eO023kH9U0q72'",
       "$mysteryId": {
         "$entryId": {
-          ".write": "!data.exists() && newData.exists()"
+          ".write": "!data.exists() && newData.exists()",
+          ".validate": "$mysteryId.matches(/^[a-z0-9-]{1,40}$/) && newData.hasChildren(['task', 'text'])",
+          "task": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 50" },
+          "part": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5" },
+          "text": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 200" },
+          "team": { ".validate": "newData.isString() && newData.val().length <= 40" },
+          "runId": { ".validate": "newData.isString() && newData.val().length <= 30" },
+          "lang": { ".validate": "newData.isString() && newData.val().length <= 5" },
+          "ts": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        }
+      }
+    },
+    "progress": {
+      ".read": true,
+      ".write": "auth != null && auth.uid === 'rwf8XLCOecPCNi6eO023kH9U0q72'",
+      "$mysteryId": {
+        "$entryId": {
+          ".write": "!data.exists() && newData.exists()",
+          ".validate": "$mysteryId.matches(/^[a-z0-9-]{1,40}$/) && newData.hasChildren(['task'])",
+          "task": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 50" },
+          "gaveUp": { ".validate": "newData.isBoolean()" },
+          "hint": { ".validate": "newData.isBoolean()" },
+          "ms": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+          "team": { ".validate": "newData.isString() && newData.val().length <= 40" },
+          "runId": { ".validate": "newData.isString() && newData.val().length <= 30" },
+          "lang": { ".validate": "newData.isString() && newData.val().length <= 5" },
+          "ts": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
         }
       }
     },
@@ -42,7 +103,11 @@
       ".write": "auth != null && auth.uid === 'rwf8XLCOecPCNi6eO023kH9U0q72'",
       "$mysteryId": {
         "$entryId": {
-          ".write": "!data.exists() && newData.exists()"
+          ".write": "!data.exists() && newData.exists()",
+          ".validate": "$mysteryId.matches(/^[a-z0-9-]{1,40}$/)",
+          "date": { ".validate": "newData.isString() && newData.val().length <= 30" },
+          "ts": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
         }
       }
     },
