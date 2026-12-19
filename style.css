@@ -436,7 +436,7 @@ button{ font-family:inherit; cursor:pointer; border:none; background:none; color
 .selfie__primary,.selfie__secondary{ display:block; width:100%; margin-top:12px; min-height:48px; padding:13px 18px; border-radius:3px; font-family:'Special Elite',monospace; font-size:.82rem; letter-spacing:.1em; text-transform:uppercase; text-decoration:none; }
 .selfie__primary{ background:var(--paper); color:var(--ink); }
 .selfie__secondary{ background:transparent; color:var(--paper); border:1px solid rgba(244,236,216,.4); }
-.selfie__note{ margin-top:12px; font-size:.72rem; color:rgba(244,236,216,.65); }
+.selfie__note{ margin-top:12px; font-size:.82rem; color:rgba(244,236,216,.65); }
 .selfie__close{ margin-top:10px; min-height:44px; padding:8px 20px; color:var(--paper-edge); font-size:.8rem; letter-spacing:.12em; text-transform:uppercase; text-decoration:underline; text-underline-offset:3px; }
 .selfie [hidden]{ display:none !important; }
 .reward-box{ margin:0 0 16px; }
