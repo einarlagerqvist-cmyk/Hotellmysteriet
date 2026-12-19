@@ -2306,6 +2306,18 @@ const Storage = {
         }
         return this._local.getVisits(mysteryId);
     },
+    // Leser en hel logg (starts, progress, wrong) for ett mysterium eller alle. Bare Firebase, ingen lokal kopi.
+    async getLog(node, mysteryId) {
+        if (!this._firebase) return [];
+        try {
+            const ref = mysteryId ? this._firebase.ref(`${node}/${mysteryId}`) : this._firebase.ref(node);
+            const snap = await ref.once("value"); const data = snap.val() || {};
+            if (mysteryId) return Object.values(data).map(val => ({ ...val, mysteryId }));
+            const out = [];
+            for (const [mid, obj] of Object.entries(data)) for (const val of Object.values(obj || {})) out.push({ ...val, mysteryId: mid });
+            return out;
+        } catch (e) { console.warn("Firebase read failed", e); return []; }
+    },
     async logStart(mysteryId, start) {
         if (this._firebase) { try { await this._firebase.ref(`starts/${mysteryId}`).push(start); } catch (e) {} }
     },

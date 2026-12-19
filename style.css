@@ -597,6 +597,7 @@ button{ font-family:inherit; cursor:pointer; border:none; background:none; color
 .lead__myst{ font-size:.62rem; color:var(--ink-faint); }
 .lead__time{ font-family:'Playfair Display',serif; font-weight:600; color:#b3261e; }
 .dash-qr{ display:flex; align-items:center; gap:18px; }
+.dash-qr[hidden]{ display:none; }   /* bare på storskjermen (?dash=), ikke i admin-oversikten */
 #dash-qr-slot{ display:contents; }
 .dash-qr__img{ width:150px; height:150px; flex:none; border-radius:4px; background:#fbf6e9; }
 .dash-qr__txt{ font-size:1rem; line-height:1.45; color:var(--ink-soft); margin-top:6px; }
@@ -621,6 +622,19 @@ button{ font-family:inherit; cursor:pointer; border:none; background:none; color
 .dash--tv .dash__cols{ grid-template-columns:1.4fr .6fr; }
 .dash--tv .dash-qr__txt{ font-size:1.2rem; }
 .dash-empty{ font-size:.8rem; color:var(--ink-faint); padding:6px; }
+/* Hvor lagene står fast: frafall og feilsvar per bevis */
+.crow__tasks.stuck{ gap:12px; }
+.stuck__done{ color:var(--ink-soft); font-size:.76rem; }
+.stuck__task{ padding:8px 10px 10px; border-radius:4px; background:rgba(255,255,255,.34); }
+.stuck__task.is-worst{ background:rgba(157,42,32,.08); box-shadow:inset 3px 0 0 #9d2a20; }
+.stuck__meta{ font-size:.74rem; margin-top:6px; gap:6px 14px; }
+.stuck__flag{ color:#9d2a20; font-weight:600; }
+.stuck__wrong{ list-style:none; display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.stuck__wrong li{ display:flex; align-items:baseline; gap:6px; padding:3px 8px; border-radius:3px; background:#fffdf6; border:1px solid rgba(60,40,18,.16); font-size:.76rem; color:#2e1f0c; max-width:100%; }
+.stuck__ans{ overflow-wrap:anywhere; }
+.stuck__wrong b{ color:#9d2a20; font-weight:600; white-space:nowrap; }
+.stuck__tag{ font-size:.72rem; color:var(--ink-faint); text-transform:uppercase; letter-spacing:.06em; }
+.stuck__note{ font-size:.74rem; color:var(--ink-faint); margin-top:10px; line-height:1.4; }
 .feedback{ display:flex; flex-wrap:wrap; gap:12px; }
 .note{ width:calc(50% - 6px); min-height:104px; padding:13px 13px 15px; box-shadow:0 9px 16px rgba(0,0,0,.24); transform:rotate(var(--r,0deg)); display:flex; flex-direction:column; }
 @media(max-width:480px){ .note{ width:100%; } }

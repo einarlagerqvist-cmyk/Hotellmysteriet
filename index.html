@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Special+Elite&family=Caveat:wght@600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20261219a">
+<link rel="stylesheet" href="style.css?v=20261219b">
 </head>
 <body>
 <div class="app">
@@ -134,6 +134,7 @@
         <div class="dash__col">
           <section class="panel"><h2 class="panel__h">Spill per sak</h2><div id="dash-bars" class="bars"></div></section>
           <section class="panel"><h2 class="panel__h">Saksstatistikk</h2><div id="dash-cases" class="ctable"></div></section>
+          <section class="panel" id="dash-stuck-panel"><h2 class="panel__h" id="dash-stuck-h">Hvor lagene står fast</h2><div id="dash-stuck" class="ctable"></div></section>
         </div>
         <div class="dash__col">
           <section class="panel dash-qr" id="dash-qr" hidden><span id="dash-qr-slot"></span><div><h2 class="panel__h" id="dash-qr-h">Spill selv</h2><p class="dash-qr__txt" id="dash-qr-txt"></p></div></section>
@@ -174,7 +175,7 @@
 </div>
 
 <!-- Real data + logic (CONFIG, UI_TEXT, Storage, scoring) — verbatim copy of script.js, init() neutralised -->
-<script src="script.js?v=20261219a"></script>
+<script src="script.js?v=20261219b"></script>
 
 <!-- Evidence Board view layer (reuses the globals above; declares nothing that collides) -->
 <script>
@@ -1441,6 +1442,7 @@ async function openDashboard(onlyId, silent){
   if(leadersPanel) leadersPanel.style.display = dm ? "none" : "";
   const feedbackPanel = $("#dash-feedback").closest(".panel");
   if(feedbackPanel) feedbackPanel.style.display = dm ? "none" : "";
+  $("#dash-stuck-panel").style.display = dm ? "none" : "";   // feilsvar og frafall er for Einar, ikke for storskjermen i lobbyen
   const colsEl = document.querySelector(".dash__cols");
   if(colsEl) colsEl.style.gridTemplateColumns = "";
   // Storskjerm for én sak: stor skrift, dagens lag først og QR-kode til saken
@@ -1536,6 +1538,58 @@ async function openDashboard(onlyId, silent){
   const cols=["y","p","b","g"];
   $("#dash-feedback").innerHTML = allNotes.length ? allNotes.slice(0,6).map((f,i)=>`<div class="note ${cols[i%4]}" style="--r:${i%2?1.6:-1.8}deg"><div class="note__stars">${starRow(f.rating||0)}</div><div class="note__text">${esc(f.comment)}</div><div class="note__team">${esc(f.team||"?")}</div></div>`).join("") : `<div class="dash-empty">${L("Ingen tilbakemeldinger ennå.","No feedback yet.")}</div>`;
   requestAnimationFrame(()=> $$("#dash-bars .bar__fill").forEach(f=> f.style.transform=`scaleX(${f.dataset.w/100})`));
+  if(!dm) renderStuck(times, silent);
+}
+
+/* «Hvor lagene står fast»: frafall per bevis (fra starts + progress + times, knyttet med runId)
+   og de vanligste feilsvarene per bevis (fra wrong). Data finnes fra 19.12.2026; eldre spill har ingen runId. */
+async function renderStuck(times, silent){
+  const box = $("#dash-stuck");
+  $("#dash-stuck-h").textContent = L("Hvor lagene står fast","Where teams get stuck");
+  if(!silent) box.innerHTML = `<div class="dash-empty">${L("Laster…","Loading…")}</div>`;
+  let starts=[], steps=[], wrong=[];
+  try { [starts, steps, wrong] = await Promise.all(["starts","progress","wrong"].map(n=> Storage.getLog(n, null))); } catch(e){}
+  const ids = new Set([...starts.filter(s=>s.runId), ...steps, ...wrong].map(x=>x.mysteryId));
+  const rows = [...ids].map(id=> raw(id)).filter(Boolean).map(m=>{
+    const res = getMystery(m), n = (res.tasks||[]).length;
+    const runs = new Set(starts.filter(s=> s.mysteryId===m.id && s.runId).map(s=>s.runId));
+    const done = new Set(times.filter(t=> t.mysteryId===m.id && t.runId && runs.has(t.runId)).map(t=>t.runId));
+    const mySteps = steps.filter(p=> p.mysteryId===m.id && p.runId && runs.has(p.runId));
+    const myWrong = wrong.filter(w=> w.mysteryId===m.id);
+    const tasks = Array.from({length:n}, (_,k)=>{
+      const st = mySteps.filter(p=> p.task===k+1);
+      // vanligste feilsvar: samme svar med ulik stor/liten bokstav og mellomrom telles sammen
+      const groups = new Map();
+      myWrong.filter(w=> w.task===k+1).forEach(w=>{ const key = nrm(w.text||"") + (w.part===2 ? "#2" : ""); const g = groups.get(key) || { text:w.text, part:w.part, lang:w.lang, n:0 }; g.n++; groups.set(key, g); });
+      // et lag i mål har kommet forbi alle bevis, også om et steg gikk tapt på dårlig nett
+      return { passed: new Set([...st.map(p=>p.runId), ...done]).size, gaveUp: st.filter(p=>p.gaveUp).length, hint: st.filter(p=>p.hint).length,
+               wrongN: myWrong.filter(w=> w.task===k+1).length, top: [...groups.values()].sort((a,b)=> b.n-a.n).slice(0,6) };
+    });
+    // størst frafall: beviset der flest av dem som nådde det, aldri kom videre
+    let worst = -1, worstLoss = 0, reached = runs.size;
+    tasks.forEach((t,k)=>{ t.reached = reached; const loss = reached - t.passed; if(reached && loss > worstLoss){ worstLoss = loss; worst = k; } reached = t.passed; });
+    return { m, name: res.name, started: runs.size, done: done.size, tasks, worst, wrongN: myWrong.length };
+  }).sort((a,b)=> (b.started - a.started) || (b.wrongN - a.wrongN));
+  if(!rows.length){ box.innerHTML = `<div class="dash-empty">${L("Ingen data ennå. Feilsvar og frafall lagres fra 19. desember 2026.","No data yet. Wrong answers and drop-off are recorded from 19 December 2026.")}</div>`; return; }
+  const pct = (a,b)=> b ? Math.round(a/b*100) : 0;
+  box.innerHTML = rows.map((r,ri)=>{
+    const accent = ACCENTS[r.m.id] || "#6b4c2e";
+    const taskHtml = r.tasks.map((t,k)=>{
+      const w = pct(t.passed, t.reached);
+      const wrongs = t.top.length ? `<ul class="stuck__wrong">${t.top.map(g=>`<li><span class="stuck__ans">«${esc(g.text)}»</span>${g.part===2?`<span class="stuck__tag">${L("del 2","part 2")}</span>`:""}${g.lang==="en"?`<span class="stuck__tag">EN</span>`:""}<b>×${g.n}</b></li>`).join("")}</ul>` : "";
+      return `<div class="stuck__task${k===r.worst?" is-worst":""}">
+        <div class="bar"><div class="bar__name">${L("Bevis","Clue")} ${k+1}</div><div class="bar__track"><div class="bar__fill" style="--c:${accent};transform:scaleX(${w/100})"></div></div><div class="bar__n">${t.reached?w+"%":"–"}</div></div>
+        <div class="trow stuck__meta"><span>${L("Kom videre","Got through")} <b>${t.passed}/${t.reached}</b></span><span>${L("Hint","Hints")} <b>${t.hint}</b></span><span>${L("Ga opp","Gave up")} <b>${t.gaveUp}</b></span><span>${L("Feilsvar","Wrong answers")} <b>${t.wrongN}</b></span>${k===r.worst?`<span class="stuck__flag">${L("Størst frafall","Biggest drop-off")}</span>`:""}</div>
+        ${wrongs}</div>`;
+    }).join("");
+    return `<div class="crow"><div class="crow__name">${esc(r.name)}</div><div class="crow__rating stuck__done">${r.started ? `${pct(r.done, r.started)}% ${L("fullført","finished")}` : ""}</div>
+      <div class="crow__meta"><span><b>${r.started}</b> ${L("startet","started")}</span><span><b>${r.done}</b> ${L("fullført","finished")}</span><span><b>${r.wrongN}</b> ${L("feilsvar","wrong answers")}</span></div>
+      <button type="button" class="crow__toggle" data-i="${ri}">${L("Vis bevis og feilsvar","Show clues and wrong answers")} ▾</button><div class="crow__tasks stuck">${taskHtml}</div></div>`;
+  }).join("") + `<p class="stuck__note">${L("Med fra 19. desember 2026. Testspill telles også. Feilsvar som egentlig er riktige, kan legges til i fasiten i script.js.","Recorded from 19 December 2026. Test games are included. Wrong answers that are actually correct can be added to the answers in script.js.")}</p>`;
+  $$("#dash-stuck .crow__toggle").forEach(btn=> btn.addEventListener("click", ()=>{
+    const open = btn.nextElementSibling.classList.toggle("is-open");
+    btn.textContent = open ? `${L("Skjul bevis og feilsvar","Hide clues and wrong answers")} ▴` : `${L("Vis bevis og feilsvar","Show clues and wrong answers")} ▾`;
+  }));
 }
 function shortName(name){ return name.replace(/^Mysteriet (på |Fossheim |)/,"").replace(/^The /,"").replace(/ Hotell?$/,"").trim() || name; }
 
