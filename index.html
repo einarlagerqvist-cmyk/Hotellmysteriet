@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Special+Elite&family=Caveat:wght@600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20261220a">
+<link rel="stylesheet" href="style.css?v=20261220b">
 </head>
 <body>
 <div class="app">
@@ -171,16 +171,7 @@
       <div id="selfie-result">
         <img class="selfie__img" id="selfie-img" alt="" hidden>
         <p class="selfie__busy" id="selfie-busy" role="status" aria-live="polite"></p>
-        <div class="selfie__apps" id="selfie-apps" hidden>
-          <p class="selfie__apps-h" id="selfie-apps-h">Del bildet på</p>
-          <div class="selfie__apps-grid">
-            <button type="button" class="selfie__app" data-app="Instagram"><span class="selfie__dot" style="background:linear-gradient(45deg,#f9a13a,#e1306c,#833ab4)"></span>Instagram</button>
-            <button type="button" class="selfie__app" data-app="Snapchat"><span class="selfie__dot" style="background:#fffc00"></span>Snapchat</button>
-            <button type="button" class="selfie__app" data-app="Slack"><span class="selfie__dot" style="background:conic-gradient(#36c5f0 0 25%,#2eb67d 0 50%,#ecb22e 0 75%,#e01e5a 0)"></span>Slack</button>
-            <button type="button" class="selfie__app" data-app="Teams"><span class="selfie__dot" style="background:#5b5fc7"></span>Teams</button>
-          </div>
-        </div>
-        <button type="button" class="selfie__secondary" id="selfie-share">Andre apper</button>
+        <button type="button" class="selfie__primary" id="selfie-share">Del bildet</button>
         <a class="selfie__secondary" id="selfie-save" download>Lagre bildet</a>
         <button type="button" class="selfie__secondary" id="selfie-retake">Ta nytt bilde</button>
         <p class="selfie__note" id="selfie-note">Bildet blir bare på denne mobilen.</p>
@@ -1521,7 +1512,7 @@ $("#fb-submit").addEventListener("click", async ()=>{
    LAGBILDE: selfie med sakens tittel, tid, lagnavn og plassering.
    Bildet settes sammen i et canvas på mobilen og lastes aldri opp.
    ========================================================================= */
-let lastRec = null, selfieUrl = null, selfieFile = null, selfieCanShare = false;
+let lastRec = null, selfieUrl = null, selfieFile = null;
 const SELFIE_W = 1080, SELFIE_H = 1350;   // 4:5, passer både Instagram-feed og story
 const PREVIEW_SCALE = 720 / SELFIE_W;     // forhåndsvisningen tegnes i lavere oppløsning, bildet i full
 // reserve: kameraappen via filvelgeren (ingen getUserMedia, eller kameraet nektet)
@@ -1538,8 +1529,7 @@ $("#selfie-input").addEventListener("change", async e=>{
 function selfieFailed(){ $("#selfie-busy").textContent = L("Fikk ikke laget bildet. Prøv igjen.","Could not make the picture. Please try again.","Fekk ikkje laga biletet. Prøv igjen."); $("#selfie-retake").hidden = false; }
 function selfieTexts(){
   $("#selfie-h").textContent = L("Lagbildet","Your team photo","Lagbiletet");
-  $("#selfie-apps-h").textContent = L("Del bildet på","Share the picture on","Del biletet på");
-  $("#selfie-share").textContent = L("Andre apper","Other apps","Andre appar");
+  $("#selfie-share").textContent = L("Del bildet","Share the picture","Del biletet");
   $("#selfie-save").textContent = L("Lagre bildet","Save the picture","Lagre biletet");
   $("#selfie-retake").textContent = L("Ta nytt bilde","Take a new photo","Ta nytt bilete");
   $("#selfie-note").textContent = L("Bildet blir bare på denne mobilen.","The picture stays on this phone.","Biletet blir berre på denne mobilen.");
@@ -1552,7 +1542,7 @@ function openSelfie(busy){
   selfieTexts();
   $("#selfie").classList.remove("is-cam"); $("#selfie-cam").hidden = true; $("#selfie-result").hidden = false;
   $("#selfie-busy").textContent = busy ? L("Lager bildet …","Making the picture …","Lagar biletet …") : "";
-  if(busy){ ["#selfie-img","#selfie-apps","#selfie-share","#selfie-save","#selfie-retake"].forEach(s=> $(s).hidden = true); }
+  if(busy){ ["#selfie-img","#selfie-share","#selfie-save","#selfie-retake"].forEach(s=> $(s).hidden = true); }
   $("#selfie").classList.add("open");
 }
 
@@ -1637,25 +1627,15 @@ function setSelfie(blob){
   const img = $("#selfie-img"); img.src = selfieUrl; img.alt = L(`Lagbilde av ${lastRec.teamName}`,`Team photo of ${lastRec.teamName}`,`Lagbilete av ${lastRec.teamName}`); img.hidden = false;
   $("#selfie-busy").textContent = "";
   let canShare = false; try { canShare = !!(navigator.canShare && navigator.canShare({ files:[selfieFile] })); } catch(e){}
-  selfieCanShare = canShare;
-  $("#selfie-apps").hidden = false;
+  // delemenyen (Instagram, Snapchat, Slack, Teams osv.) der den finnes, ellers blir Lagre hovedknappen
   $("#selfie-share").hidden = !canShare;
   const save = $("#selfie-save"); save.href = selfieUrl; save.download = name; save.hidden = false;
+  save.classList.toggle("selfie__primary", !canShare); save.classList.toggle("selfie__secondary", canShare);
   $("#selfie-retake").hidden = false;
-  if(!finePointer) return; $(".selfie__app").focus({ preventScroll:true });
+  if(!finePointer) return; (canShare ? $("#selfie-share") : save).focus({ preventScroll:true });
 }
-// En nettside kan ikke legge et bilde rett inn i en bestemt app. Knappene åpner mobilens delemeny med bildet,
-// der Instagram, Snapchat, Slack og Teams ligger når de er installert. Uten delemeny (PC, innebygd nettleser) lagres bildet.
-function shareSelfie(app){
-  if(!selfieFile) return;
-  if(selfieCanShare){ navigator.share({ files:[selfieFile], title: state.mystery ? state.mystery.name : "Hotellmysteriet" }).catch(()=>{}); return; }
-  $("#selfie-save").click();
-  $("#selfie-note").textContent = app
-    ? L(`Bildet er lagret. Åpne ${app} og legg det ut derfra.`,`The picture is saved. Open ${app} and post it from there.`,`Biletet er lagra. Opne ${app} og legg det ut derifrå.`)
-    : L("Bildet er lagret.","The picture is saved.","Biletet er lagra.");
-}
-$$(".selfie__app").forEach(b=> b.addEventListener("click", ()=> shareSelfie(b.dataset.app)));
-$("#selfie-share").addEventListener("click", ()=> shareSelfie(""));
+// en nettside kan ikke sende bildet rett inn i en bestemt app, så knappen åpner mobilens delemeny med bildet
+$("#selfie-share").addEventListener("click", ()=>{ if(selfieFile) navigator.share({ files:[selfieFile], title: state.mystery ? state.mystery.name : "Hotellmysteriet" }).catch(()=>{}); });
 $("#selfie-close").addEventListener("click", ()=>{ stopSelfieCam(); $("#selfie").classList.remove("open"); $("#btn-selfie").focus({ preventScroll:true }); });
 
 // tegner tekst med bokstavavstand (ctx.letterSpacing mangler i eldre Safari), sentrert om cx

@@ -450,12 +450,6 @@ button{ font-family:inherit; cursor:pointer; border:none; background:none; color
 .selfie__shutter:disabled{ opacity:.35; }
 .selfie__flip{ grid-column:1; grid-row:1; justify-self:start; width:52px; height:52px; border-radius:50%; color:var(--paper); font-size:1.5rem; border:1px solid rgba(244,236,216,.4); }
 .selfie.is-cam .selfie__close{ margin-top:4px; }
-/* deling */
-.selfie__apps{ margin-top:16px; }
-.selfie__apps-h{ font-family:'Special Elite',monospace; font-size:.78rem; letter-spacing:.12em; text-transform:uppercase; color:var(--paper-edge); margin-bottom:8px; }
-.selfie__apps-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-.selfie__app{ display:flex; align-items:center; justify-content:center; gap:9px; min-height:52px; padding:10px 12px; border-radius:3px; background:var(--paper); color:var(--ink); font-weight:600; font-size:.95rem; }
-.selfie__dot{ flex:none; width:20px; height:20px; border-radius:6px; }
 .tonight{ margin:0 0 18px; }
 .tonight .tidstavle__title{ white-space:nowrap; }
 .tid-row--live .tid-time{ font-family:'Special Elite',monospace; font-size:.78rem; color:var(--ink-faint); }
