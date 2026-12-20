@@ -439,6 +439,23 @@ button{ font-family:inherit; cursor:pointer; border:none; background:none; color
 .selfie__note{ margin-top:12px; font-size:.82rem; color:rgba(244,236,216,.65); }
 .selfie__close{ margin-top:10px; min-height:44px; padding:8px 20px; color:var(--paper-edge); font-size:.8rem; letter-spacing:.12em; text-transform:uppercase; text-decoration:underline; text-underline-offset:3px; }
 .selfie [hidden]{ display:none !important; }
+/* levende kamera med rammen på */
+.selfie.is-cam{ padding:12px; }
+.selfie.is-cam .selfie__h{ display:none; }
+.selfie__preview{ display:block; width:auto; height:auto; max-width:100%; max-height:calc(100dvh - 150px); margin:0 auto; border-radius:3px; box-shadow:0 14px 34px rgba(0,0,0,.5); background:#efe5ca; }
+.selfie__video{ position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+.selfie__controls{ display:grid; grid-template-columns:1fr auto 1fr; align-items:center; margin-top:14px; }
+.selfie__shutter{ grid-column:2; width:72px; height:72px; border-radius:50%; background:var(--paper); border:5px solid rgba(244,236,216,.35); background-clip:padding-box; box-shadow:0 0 0 2px var(--paper); transition:transform .1s; }
+.selfie__shutter:active{ transform:scale(.92); }
+.selfie__shutter:disabled{ opacity:.35; }
+.selfie__flip{ grid-column:1; grid-row:1; justify-self:start; width:52px; height:52px; border-radius:50%; color:var(--paper); font-size:1.5rem; border:1px solid rgba(244,236,216,.4); }
+.selfie.is-cam .selfie__close{ margin-top:4px; }
+/* deling */
+.selfie__apps{ margin-top:16px; }
+.selfie__apps-h{ font-family:'Special Elite',monospace; font-size:.78rem; letter-spacing:.12em; text-transform:uppercase; color:var(--paper-edge); margin-bottom:8px; }
+.selfie__apps-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.selfie__app{ display:flex; align-items:center; justify-content:center; gap:9px; min-height:52px; padding:10px 12px; border-radius:3px; background:var(--paper); color:var(--ink); font-weight:600; font-size:.95rem; }
+.selfie__dot{ flex:none; width:20px; height:20px; border-radius:6px; }
 .tonight{ margin:0 0 18px; }
 .tonight .tidstavle__title{ white-space:nowrap; }
 .tid-row--live .tid-time{ font-family:'Special Elite',monospace; font-size:.78rem; color:var(--ink-faint); }

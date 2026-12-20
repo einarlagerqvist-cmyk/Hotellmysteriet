@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Special+Elite&family=Caveat:wght@600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20261219c">
+<link rel="stylesheet" href="style.css?v=20261220a">
 </head>
 <body>
 <div class="app">
@@ -156,12 +156,35 @@
   <div id="selfie" class="selfie" role="dialog" aria-modal="true" aria-labelledby="selfie-h">
     <div class="selfie__card">
       <h2 class="selfie__h" id="selfie-h">Lagbildet</h2>
-      <img class="selfie__img" id="selfie-img" alt="" hidden>
-      <p class="selfie__busy" id="selfie-busy" role="status" aria-live="polite"></p>
-      <button type="button" class="selfie__primary" id="selfie-share">Del bildet</button>
-      <a class="selfie__secondary" id="selfie-save" download>Lagre bildet</a>
-      <button type="button" class="selfie__secondary" id="selfie-retake">Ta nytt bilde</button>
-      <p class="selfie__note" id="selfie-note">Bildet blir bare på denne mobilen.</p>
+      <!-- levende kamera: rammen med tittel, tid og lagnavn vises allerede før bildet tas -->
+      <div class="selfie__cam" id="selfie-cam" hidden>
+        <canvas class="selfie__preview" id="selfie-preview" width="720" height="900"></canvas>
+        <video class="selfie__video" id="selfie-video" playsinline muted autoplay></video>
+        <p class="selfie__busy" id="selfie-cam-msg" role="status" aria-live="polite"></p>
+        <button type="button" class="selfie__primary" id="selfie-fallback" hidden>Bruk kameraappen</button>
+        <div class="selfie__controls" id="selfie-controls">
+          <button type="button" class="selfie__flip" id="selfie-flip" aria-label="Bytt kamera" hidden>⟲</button>
+          <button type="button" class="selfie__shutter" id="selfie-shutter" aria-label="Ta bildet" disabled></button>
+          <span class="selfie__spacer" aria-hidden="true"></span>
+        </div>
+      </div>
+      <div id="selfie-result">
+        <img class="selfie__img" id="selfie-img" alt="" hidden>
+        <p class="selfie__busy" id="selfie-busy" role="status" aria-live="polite"></p>
+        <div class="selfie__apps" id="selfie-apps" hidden>
+          <p class="selfie__apps-h" id="selfie-apps-h">Del bildet på</p>
+          <div class="selfie__apps-grid">
+            <button type="button" class="selfie__app" data-app="Instagram"><span class="selfie__dot" style="background:linear-gradient(45deg,#f9a13a,#e1306c,#833ab4)"></span>Instagram</button>
+            <button type="button" class="selfie__app" data-app="Snapchat"><span class="selfie__dot" style="background:#fffc00"></span>Snapchat</button>
+            <button type="button" class="selfie__app" data-app="Slack"><span class="selfie__dot" style="background:conic-gradient(#36c5f0 0 25%,#2eb67d 0 50%,#ecb22e 0 75%,#e01e5a 0)"></span>Slack</button>
+            <button type="button" class="selfie__app" data-app="Teams"><span class="selfie__dot" style="background:#5b5fc7"></span>Teams</button>
+          </div>
+        </div>
+        <button type="button" class="selfie__secondary" id="selfie-share">Andre apper</button>
+        <a class="selfie__secondary" id="selfie-save" download>Lagre bildet</a>
+        <button type="button" class="selfie__secondary" id="selfie-retake">Ta nytt bilde</button>
+        <p class="selfie__note" id="selfie-note">Bildet blir bare på denne mobilen.</p>
+      </div>
       <button type="button" class="selfie__close" id="selfie-close">Lukk</button>
     </div>
   </div>
@@ -1498,28 +1521,113 @@ $("#fb-submit").addEventListener("click", async ()=>{
    LAGBILDE: selfie med sakens tittel, tid, lagnavn og plassering.
    Bildet settes sammen i et canvas på mobilen og lastes aldri opp.
    ========================================================================= */
-let lastRec = null, selfieUrl = null, selfieFile = null;
+let lastRec = null, selfieUrl = null, selfieFile = null, selfieCanShare = false;
 const SELFIE_W = 1080, SELFIE_H = 1350;   // 4:5, passer både Instagram-feed og story
+const PREVIEW_SCALE = 720 / SELFIE_W;     // forhåndsvisningen tegnes i lavere oppløsning, bildet i full
+// reserve: kameraappen via filvelgeren (ingen getUserMedia, eller kameraet nektet)
 function pickSelfie(){ const inp = $("#selfie-input"); inp.value = ""; inp.click(); }
-$("#btn-selfie").addEventListener("click", pickSelfie);
-$("#selfie-retake").addEventListener("click", pickSelfie);
+$("#btn-selfie").addEventListener("click", openSelfieCam);
+$("#selfie-retake").addEventListener("click", openSelfieCam);
+$("#selfie-fallback").addEventListener("click", ()=>{ stopSelfieCam(); pickSelfie(); });
 $("#selfie-input").addEventListener("change", async e=>{
   const f = e.target.files && e.target.files[0]; if(!f || !lastRec) return;
   openSelfie(true);
   try { setSelfie(await composeSelfie(f, lastRec)); }
-  catch(err){ console.warn("selfie", err); $("#selfie-busy").textContent = L("Fikk ikke laget bildet. Prøv igjen.","Could not make the picture. Please try again.","Fekk ikkje laga biletet. Prøv igjen."); $("#selfie-retake").hidden = false; }
+  catch(err){ console.warn("selfie", err); selfieFailed(); }
 });
-function openSelfie(busy){
+function selfieFailed(){ $("#selfie-busy").textContent = L("Fikk ikke laget bildet. Prøv igjen.","Could not make the picture. Please try again.","Fekk ikkje laga biletet. Prøv igjen."); $("#selfie-retake").hidden = false; }
+function selfieTexts(){
   $("#selfie-h").textContent = L("Lagbildet","Your team photo","Lagbiletet");
-  $("#selfie-busy").textContent = busy ? L("Lager bildet …","Making the picture …","Lagar biletet …") : "";
-  $("#selfie-share").textContent = L("Del bildet","Share the picture","Del biletet");
+  $("#selfie-apps-h").textContent = L("Del bildet på","Share the picture on","Del biletet på");
+  $("#selfie-share").textContent = L("Andre apper","Other apps","Andre appar");
   $("#selfie-save").textContent = L("Lagre bildet","Save the picture","Lagre biletet");
   $("#selfie-retake").textContent = L("Ta nytt bilde","Take a new photo","Ta nytt bilete");
   $("#selfie-note").textContent = L("Bildet blir bare på denne mobilen.","The picture stays on this phone.","Biletet blir berre på denne mobilen.");
   $("#selfie-close").textContent = L("Lukk","Close","Lukk");
-  if(busy){ ["#selfie-img","#selfie-share","#selfie-save","#selfie-retake"].forEach(s=> $(s).hidden = true); }
+  $("#selfie-fallback").textContent = L("Bruk kameraappen","Use the camera app","Bruk kameraappen");
+  $("#selfie-shutter").setAttribute("aria-label", L("Ta bildet","Take the photo","Ta biletet"));
+  $("#selfie-flip").setAttribute("aria-label", L("Bytt kamera","Switch camera","Byt kamera"));
+}
+function openSelfie(busy){
+  selfieTexts();
+  $("#selfie").classList.remove("is-cam"); $("#selfie-cam").hidden = true; $("#selfie-result").hidden = false;
+  $("#selfie-busy").textContent = busy ? L("Lager bildet …","Making the picture …","Lagar biletet …") : "";
+  if(busy){ ["#selfie-img","#selfie-apps","#selfie-share","#selfie-save","#selfie-retake"].forEach(s=> $(s).hidden = true); }
   $("#selfie").classList.add("open");
 }
+
+/* Levende kamera: rammen tegnes rundt videoen hver frame, så laget ser tittel, tid og navn før de tar bildet. */
+const selfieCam = { stream:null, raf:0, lay:null, facing:"user", mirror:true, starting:false };
+async function openSelfieCam(){
+  if(!lastRec) return;
+  // uten kamera-API (enkelte innebygde nettlesere): rett til kameraappen, mens trykket fortsatt teller som brukerhandling
+  if(!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)){ pickSelfie(); return; }
+  selfieTexts();
+  $("#selfie").classList.add("open", "is-cam"); $("#selfie-result").hidden = true; $("#selfie-cam").hidden = false;
+  $("#selfie-fallback").hidden = true; $("#selfie-controls").hidden = false;
+  try { await Promise.all([document.fonts.load('700 64px "Playfair Display"'), document.fonts.load('400 30px "Special Elite"')]); } catch(e){}
+  selfieCam.lay = selfieLayout(lastRec);
+  const px = $("#selfie-preview").getContext("2d");
+  px.setTransform(PREVIEW_SCALE,0,0,PREVIEW_SCALE,0,0); px.drawImage(selfieCam.lay.under, 0, 0); px.drawImage(selfieCam.lay.over, 0, 0);
+  startSelfieCam();
+}
+async function startSelfieCam(){
+  if(selfieCam.starting) return; selfieCam.starting = true;
+  stopSelfieTracks();
+  const msg = $("#selfie-cam-msg"), shutter = $("#selfie-shutter");
+  shutter.disabled = true; msg.textContent = L("Starter kameraet …","Starting the camera …","Startar kameraet …");
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio:false, video:{ facingMode:{ ideal:selfieCam.facing }, width:{ ideal:1280 }, height:{ ideal:1280 } } });
+    if(!$("#selfie").classList.contains("is-cam")){ stream.getTracks().forEach(t=> t.stop()); return; }   // lukket mens kameraet startet
+    selfieCam.stream = stream;
+    const st = (stream.getVideoTracks()[0].getSettings && stream.getVideoTracks()[0].getSettings()) || {};
+    selfieCam.mirror = (st.facingMode || selfieCam.facing) !== "environment";   // frontkamera speilvendes, som i kameraappen
+    const v = $("#selfie-video"); v.srcObject = stream; await v.play();
+    msg.textContent = ""; shutter.disabled = false;
+    try { const devs = await navigator.mediaDevices.enumerateDevices(); $("#selfie-flip").hidden = devs.filter(d=> d.kind==="videoinput").length < 2; } catch(e){}
+    cancelAnimationFrame(selfieCam.raf); selfieCamLoop();
+    if(finePointer) shutter.focus({ preventScroll:true });
+  } catch(err){
+    console.warn("selfie cam", err);
+    stopSelfieTracks();
+    msg.textContent = err && err.name === "NotAllowedError"
+      ? L("Kameraet er blokkert i nettleseren. Gi tilgang til kameraet, eller bruk kameraappen.","The camera is blocked in the browser. Allow camera access, or use the camera app.","Kameraet er blokkert i nettlesaren. Gi tilgang til kameraet, eller bruk kameraappen.")
+      : L("Fikk ikke startet kameraet. Bruk kameraappen i stedet.","Could not start the camera. Use the camera app instead.","Fekk ikkje starta kameraet. Bruk kameraappen i staden.");
+    $("#selfie-controls").hidden = true; $("#selfie-fallback").hidden = false;
+  } finally { selfieCam.starting = false; }
+}
+function selfieCamLoop(){
+  const v = $("#selfie-video");
+  if(!selfieCam.stream) return;
+  if(v.readyState >= 2 && v.videoWidth){
+    const px = $("#selfie-preview").getContext("2d");
+    px.setTransform(PREVIEW_SCALE,0,0,PREVIEW_SCALE,0,0);
+    paintSelfie(px, selfieCam.lay, v, v.videoWidth, v.videoHeight, selfieCam.mirror);
+  }
+  selfieCam.raf = requestAnimationFrame(selfieCamLoop);
+}
+function stopSelfieTracks(){
+  cancelAnimationFrame(selfieCam.raf);
+  if(selfieCam.stream){ selfieCam.stream.getTracks().forEach(t=> t.stop()); selfieCam.stream = null; }
+  const v = $("#selfie-video"); v.srcObject = null;
+}
+function stopSelfieCam(){ stopSelfieTracks(); $("#selfie").classList.remove("is-cam"); }
+$("#selfie-flip").addEventListener("click", ()=>{ selfieCam.facing = selfieCam.facing === "user" ? "environment" : "user"; startSelfieCam(); });
+$("#selfie-shutter").addEventListener("click", async ()=>{
+  const v = $("#selfie-video"); if(!selfieCam.stream || !v.videoWidth) return;
+  const c = document.createElement("canvas"); c.width = SELFIE_W; c.height = SELFIE_H;
+  paintSelfie(c.getContext("2d"), selfieCam.lay, v, v.videoWidth, v.videoHeight, selfieCam.mirror);
+  stopSelfieCam();
+  if(navigator.vibrate) try { navigator.vibrate(30); } catch(e){}
+  openSelfie(true);
+  try { setSelfie(await new Promise((res, rej)=> c.toBlob(b=> b ? res(b) : rej(new Error("toBlob")), "image/jpeg", .9))); }
+  catch(err){ console.warn("selfie", err); selfieFailed(); }
+});
+// mobilen stopper kameraet når siden skjules: start det igjen når de kommer tilbake
+document.addEventListener("visibilitychange", ()=>{
+  if(!$("#selfie").classList.contains("is-cam")) return;
+  if(document.hidden) stopSelfieTracks(); else if(!selfieCam.stream && $("#selfie-fallback").hidden) startSelfieCam();
+});
 function setSelfie(blob){
   if(selfieUrl) URL.revokeObjectURL(selfieUrl);
   selfieUrl = URL.createObjectURL(blob);
@@ -1529,14 +1637,26 @@ function setSelfie(blob){
   const img = $("#selfie-img"); img.src = selfieUrl; img.alt = L(`Lagbilde av ${lastRec.teamName}`,`Team photo of ${lastRec.teamName}`,`Lagbilete av ${lastRec.teamName}`); img.hidden = false;
   $("#selfie-busy").textContent = "";
   let canShare = false; try { canShare = !!(navigator.canShare && navigator.canShare({ files:[selfieFile] })); } catch(e){}
+  selfieCanShare = canShare;
+  $("#selfie-apps").hidden = false;
   $("#selfie-share").hidden = !canShare;
   const save = $("#selfie-save"); save.href = selfieUrl; save.download = name; save.hidden = false;
-  save.classList.toggle("selfie__primary", !canShare); save.classList.toggle("selfie__secondary", canShare);
   $("#selfie-retake").hidden = false;
-  if(!finePointer) return; (canShare ? $("#selfie-share") : save).focus({ preventScroll:true });
+  if(!finePointer) return; $(".selfie__app").focus({ preventScroll:true });
 }
-$("#selfie-share").addEventListener("click", ()=>{ if(selfieFile) navigator.share({ files:[selfieFile], title: state.mystery ? state.mystery.name : "Hotellmysteriet" }).catch(()=>{}); });
-$("#selfie-close").addEventListener("click", ()=>{ $("#selfie").classList.remove("open"); $("#btn-selfie").focus({ preventScroll:true }); });
+// En nettside kan ikke legge et bilde rett inn i en bestemt app. Knappene åpner mobilens delemeny med bildet,
+// der Instagram, Snapchat, Slack og Teams ligger når de er installert. Uten delemeny (PC, innebygd nettleser) lagres bildet.
+function shareSelfie(app){
+  if(!selfieFile) return;
+  if(selfieCanShare){ navigator.share({ files:[selfieFile], title: state.mystery ? state.mystery.name : "Hotellmysteriet" }).catch(()=>{}); return; }
+  $("#selfie-save").click();
+  $("#selfie-note").textContent = app
+    ? L(`Bildet er lagret. Åpne ${app} og legg det ut derfra.`,`The picture is saved. Open ${app} and post it from there.`,`Biletet er lagra. Opne ${app} og legg det ut derifrå.`)
+    : L("Bildet er lagret.","The picture is saved.","Biletet er lagra.");
+}
+$$(".selfie__app").forEach(b=> b.addEventListener("click", ()=> shareSelfie(b.dataset.app)));
+$("#selfie-share").addEventListener("click", ()=> shareSelfie(""));
+$("#selfie-close").addEventListener("click", ()=>{ stopSelfieCam(); $("#selfie").classList.remove("open"); $("#btn-selfie").focus({ preventScroll:true }); });
 
 // tegner tekst med bokstavavstand (ctx.letterSpacing mangler i eldre Safari), sentrert om cx
 function spacedText(x, txt, cx, y, sp){
@@ -1553,66 +1673,86 @@ function wrapText(x, txt, maxW){
 }
 function fitText(x, txt, maxW){ let t = String(txt); if(x.measureText(t).width <= maxW) return t; while(t.length > 1 && x.measureText(t+"…").width > maxW) t = t.slice(0,-1); return t+"…"; }
 async function composeSelfie(file, rec){
-  const W = SELFIE_W, H = SELFIE_H, url = URL.createObjectURL(file);
+  const url = URL.createObjectURL(file);
   try {
     const img = new Image(); img.src = url; await img.decode();
     try { await Promise.all([document.fonts.load('700 64px "Playfair Display"'), document.fonts.load('400 30px "Special Elite"')]); } catch(e){}
-    const c = document.createElement("canvas"); c.width = W; c.height = H;
-    const x = c.getContext("2d"), accent = ACCENTS[rec.mysteryId] || "#6b4c2e", stamp = "#9d2a20";
-    // arket
-    x.fillStyle = "#efe5ca"; x.fillRect(0,0,W,H);
-    const g = x.createRadialGradient(W/2, H*.42, 80, W/2, H/2, H*.85);
-    g.addColorStop(0, "rgba(255,250,236,.6)"); g.addColorStop(1, "rgba(110,80,40,.3)");
-    x.fillStyle = g; x.fillRect(0,0,W,H);
-    x.strokeStyle = "rgba(60,42,18,.32)"; x.lineWidth = 2; x.strokeRect(34,34,W-68,H-68);
-    x.textAlign = "center"; x.textBaseline = "alphabetic";
-    // overskrift og sakens tittel
-    x.fillStyle = "#4f4334"; x.font = '400 26px "Special Elite"';
-    spacedText(x, L("HOTELLMYSTERIET · SAKEN ER OPPKLART","HOTELLMYSTERIET · CASE SOLVED","HOTELLMYSTERIET · SAKA ER OPPKLART"), W/2, 100, 5);
-    x.fillStyle = accent; x.fillRect(W/2-50, 120, 100, 5);
-    const title = (state.mystery && state.mystery.name) || "";
-    let size = 66, lines;
-    do { x.font = `700 ${size}px "Playfair Display"`; lines = wrapText(x, title, 900); size -= 4; } while(lines.length > 2 && size > 40);
-    lines = lines.slice(0,2); size += 4;
-    const lh = Math.round(size*1.15); x.fillStyle = "#2a2114";
-    lines.forEach((ln,k)=> x.fillText(ln, W/2, 200 + k*lh));
-    // polaroiden med selfien
-    const pw = 800, ph = lines.length > 1 ? 620 : 690, bd = 26, top = 200 + (lines.length-1)*lh + 48, cy = top + ph/2 + bd;
-    x.save(); x.translate(W/2, cy); x.rotate(-0.035);
-    x.shadowColor = "rgba(40,25,10,.38)"; x.shadowBlur = 30; x.shadowOffsetY = 14;
-    x.fillStyle = "#fbfaf4"; x.fillRect(-(pw/2+bd), -(ph/2+bd), pw+bd*2, ph+bd*2);
-    x.shadowColor = "transparent"; x.shadowBlur = 0; x.shadowOffsetY = 0;
-    const s = Math.max(pw/img.naturalWidth, ph/img.naturalHeight), sw = pw/s, sh = ph/s;
-    x.drawImage(img, (img.naturalWidth-sw)/2, (img.naturalHeight-sh)/2, sw, sh, -pw/2, -ph/2, pw, ph);
-    // stempelet
-    x.save(); x.translate(pw/2-170, ph/2-62); x.rotate(-0.21); x.globalAlpha = .9;
-    x.font = '700 56px "Playfair Display"'; x.fillStyle = stamp; x.strokeStyle = stamp;
-    const word = L("OPPKLART","SOLVED","OPPKLART"), ww = [...word].reduce((a,ch)=> a + x.measureText(ch).width, 0) + 6*(word.length-1);
-    x.fillStyle = "rgba(251,250,244,.55)"; x.fillRect(-ww/2-26, -52, ww+52, 80); x.fillStyle = stamp;
-    x.lineWidth = 6; x.strokeRect(-ww/2-26, -52, ww+52, 80);
-    x.lineWidth = 2; x.strokeRect(-ww/2-17, -43, ww+34, 62);
-    spacedText(x, word, 0, 8, 6);
-    x.restore();
-    x.restore();
-    // nål
-    x.fillStyle = "rgba(30,15,5,.35)"; x.beginPath(); x.arc(W/2+4, top+10, 15, 0, Math.PI*2); x.fill();
-    x.fillStyle = "#c92b22"; x.beginPath(); x.arc(W/2, top+4, 15, 0, Math.PI*2); x.fill();
-    x.fillStyle = "rgba(255,255,255,.55)"; x.beginPath(); x.arc(W/2-5, top-1, 5, 0, Math.PI*2); x.fill();
-    // lag, tid, plassering
-    let y = top + ph + bd*2 + 68;
-    x.fillStyle = "#4f4334"; x.font = '400 34px "Special Elite"';
-    const who = String(rec.teamName||"").toUpperCase() + (rec.players ? ` · ${rec.players} ${L("DETEKTIVER","DETECTIVES","DETEKTIVAR")}` : "");
-    spacedText(x, fitText(x, who, 860), W/2, y, 4);
-    y += 112; x.fillStyle = "#211a12"; x.font = '700 124px "Playfair Display"'; x.fillText(fmtT(rec.totalTime), W/2, y);
-    y += 62; x.fillStyle = "#7a2018"; x.font = '400 28px "Special Elite"';
-    const d = new Date(rec.ts || Date.now()).toLocaleDateString(EN ? "en-GB" : "nb-NO", { day:"numeric", month:"long", year:"numeric" });
-    // plasseringen kommer bare med når laget er i øvre halvdel: bildet skal være noe de vil dele
-    let rank = tonightRankText() || $("#final-rank").textContent.replace(/[🏆🥈🥉!]/gu,"").trim();
-    const rm = rank.match(/^(\d+)\D+(\d+)/); if(rm && +rm[1] > +rm[2]/2) rank = "";
-    x.fillText(fitText(x, rank ? `${rank} · ${d}` : d, 900), W/2, y);
-    x.fillStyle = "#665844"; x.font = '400 24px "Special Elite"'; spacedText(x, "HOTELLMYSTERIET.NO", W/2, H-62, 6);
+    const c = document.createElement("canvas"); c.width = SELFIE_W; c.height = SELFIE_H;
+    paintSelfie(c.getContext("2d"), selfieLayout(rec), img, img.naturalWidth, img.naturalHeight, false);
     return await new Promise((res, rej)=> c.toBlob(b=> b ? res(b) : rej(new Error("toBlob")), "image/jpeg", .9));
   } finally { URL.revokeObjectURL(url); }
+}
+// tegner bildet: arket under, fotoet i polaroiden, stempel og nål over. Brukes både live i kameraet og på det ferdige bildet.
+function paintSelfie(x, lay, src, srcW, srcH, mirror){
+  x.drawImage(lay.under, 0, 0);
+  x.save(); x.translate(lay.cx, lay.cy); x.rotate(lay.rot);
+  x.beginPath(); x.rect(-lay.pw/2, -lay.ph/2, lay.pw, lay.ph); x.clip();
+  if(mirror) x.scale(-1, 1);
+  const s = Math.max(lay.pw/srcW, lay.ph/srcH), sw = lay.pw/s, sh = lay.ph/s;
+  x.drawImage(src, (srcW-sw)/2, (srcH-sh)/2, sw, sh, -lay.pw/2, -lay.ph/2, lay.pw, lay.ph);
+  x.restore();
+  x.drawImage(lay.over, 0, 0);
+}
+// rammen tegnes én gang i to lag, så kameraet bare trenger å tegne videoen mellom dem
+function selfieLayout(rec){
+  const W = SELFIE_W, H = SELFIE_H;
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x = c.getContext("2d"), accent = ACCENTS[rec.mysteryId] || "#6b4c2e", stamp = "#9d2a20";
+  const oc = document.createElement("canvas"); oc.width = W; oc.height = H; const o = oc.getContext("2d");
+  // arket
+  x.fillStyle = "#efe5ca"; x.fillRect(0,0,W,H);
+  const g = x.createRadialGradient(W/2, H*.42, 80, W/2, H/2, H*.85);
+  g.addColorStop(0, "rgba(255,250,236,.6)"); g.addColorStop(1, "rgba(110,80,40,.3)");
+  x.fillStyle = g; x.fillRect(0,0,W,H);
+  x.strokeStyle = "rgba(60,42,18,.32)"; x.lineWidth = 2; x.strokeRect(34,34,W-68,H-68);
+  x.textAlign = "center"; x.textBaseline = "alphabetic";
+  // overskrift og sakens tittel
+  x.fillStyle = "#4f4334"; x.font = '400 26px "Special Elite"';
+  spacedText(x, L("HOTELLMYSTERIET · SAKEN ER OPPKLART","HOTELLMYSTERIET · CASE SOLVED","HOTELLMYSTERIET · SAKA ER OPPKLART"), W/2, 100, 5);
+  x.fillStyle = accent; x.fillRect(W/2-50, 120, 100, 5);
+  const title = (state.mystery && state.mystery.name) || "";
+  let size = 66, lines;
+  do { x.font = `700 ${size}px "Playfair Display"`; lines = wrapText(x, title, 900); size -= 4; } while(lines.length > 2 && size > 40);
+  lines = lines.slice(0,2); size += 4;
+  const lh = Math.round(size*1.15); x.fillStyle = "#2a2114";
+  lines.forEach((ln,k)=> x.fillText(ln, W/2, 200 + k*lh));
+  // polaroiden med selfien
+  const pw = 800, ph = lines.length > 1 ? 620 : 690, bd = 26, top = 200 + (lines.length-1)*lh + 48, cy = top + ph/2 + bd, rot = -0.035;
+  x.save(); x.translate(W/2, cy); x.rotate(rot);
+  x.shadowColor = "rgba(40,25,10,.38)"; x.shadowBlur = 30; x.shadowOffsetY = 14;
+  x.fillStyle = "#fbfaf4"; x.fillRect(-(pw/2+bd), -(ph/2+bd), pw+bd*2, ph+bd*2);
+  x.shadowColor = "transparent"; x.shadowBlur = 0; x.shadowOffsetY = 0;
+  x.fillStyle = "#1a140d"; x.fillRect(-pw/2, -ph/2, pw, ph);   // mørkt til kameraet viser første bilde
+  x.restore();
+  // stempelet (øvre lag)
+  o.save(); o.translate(W/2, cy); o.rotate(rot);
+  o.translate(pw/2-170, ph/2-62); o.rotate(-0.21); o.globalAlpha = .9;
+  o.font = '700 56px "Playfair Display"'; o.fillStyle = stamp; o.strokeStyle = stamp;
+  const word = L("OPPKLART","SOLVED","OPPKLART"), ww = [...word].reduce((a,ch)=> a + o.measureText(ch).width, 0) + 6*(word.length-1);
+  o.fillStyle = "rgba(251,250,244,.55)"; o.fillRect(-ww/2-26, -52, ww+52, 80); o.fillStyle = stamp;
+  o.lineWidth = 6; o.strokeRect(-ww/2-26, -52, ww+52, 80);
+  o.lineWidth = 2; o.strokeRect(-ww/2-17, -43, ww+34, 62);
+  o.textAlign = "center"; o.textBaseline = "alphabetic";
+  spacedText(o, word, 0, 8, 6);
+  o.restore();
+  // nål (øvre lag)
+  o.fillStyle = "rgba(30,15,5,.35)"; o.beginPath(); o.arc(W/2+4, top+10, 15, 0, Math.PI*2); o.fill();
+  o.fillStyle = "#c92b22"; o.beginPath(); o.arc(W/2, top+4, 15, 0, Math.PI*2); o.fill();
+  o.fillStyle = "rgba(255,255,255,.55)"; o.beginPath(); o.arc(W/2-5, top-1, 5, 0, Math.PI*2); o.fill();
+  // lag, tid, plassering
+  let y = top + ph + bd*2 + 68;
+  x.fillStyle = "#4f4334"; x.font = '400 34px "Special Elite"';
+  const who = String(rec.teamName||"").toUpperCase() + (rec.players ? ` · ${rec.players} ${L("DETEKTIVER","DETECTIVES","DETEKTIVAR")}` : "");
+  spacedText(x, fitText(x, who, 860), W/2, y, 4);
+  y += 112; x.fillStyle = "#211a12"; x.font = '700 124px "Playfair Display"'; x.fillText(fmtT(rec.totalTime), W/2, y);
+  y += 62; x.fillStyle = "#7a2018"; x.font = '400 28px "Special Elite"';
+  const d = new Date(rec.ts || Date.now()).toLocaleDateString(EN ? "en-GB" : "nb-NO", { day:"numeric", month:"long", year:"numeric" });
+  // plasseringen kommer bare med når laget er i øvre halvdel: bildet skal være noe de vil dele
+  let rank = tonightRankText() || $("#final-rank").textContent.replace(/[🏆🥈🥉!]/gu,"").trim();
+  const rm = rank.match(/^(\d+)\D+(\d+)/); if(rm && +rm[1] > +rm[2]/2) rank = "";
+  x.fillText(fitText(x, rank ? `${rank} · ${d}` : d, 900), W/2, y);
+  x.fillStyle = "#665844"; x.font = '400 24px "Special Elite"'; spacedText(x, "HOTELLMYSTERIET.NO", W/2, H-62, 6);
+  return { under:c, over:oc, cx:W/2, cy, pw, ph, rot };
 }
 
 /* =========================================================================
