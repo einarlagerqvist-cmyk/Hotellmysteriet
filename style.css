@@ -437,6 +437,15 @@ button{ font-family:inherit; cursor:pointer; border:none; background:none; color
 .selfie__primary{ background:var(--paper); color:var(--ink); }
 .selfie__secondary{ background:transparent; color:var(--paper); border:1px solid rgba(244,236,216,.4); }
 .selfie__note{ margin-top:12px; font-size:.82rem; color:rgba(244,236,216,.65); }
+/* Lagets logo: valgfritt lite utsnitt av lagbildet på tidstavlen */
+.selfie__logo{ display:flex; align-items:center; gap:14px; margin-top:16px; padding:12px; text-align:left; border:1px solid rgba(244,236,216,.25); border-radius:3px; }
+.selfie__logo-img{ flex:none; width:56px; height:56px; border-radius:50%; object-fit:cover; border:2px solid var(--paper); }
+.selfie__logo-body{ flex:1; min-width:0; }
+.selfie__logo-body .selfie__note{ margin:0; font-size:.78rem; }
+.selfie__logo-body .selfie__secondary{ margin-top:10px; min-height:44px; padding:10px 14px; font-size:.74rem; }
+.logo-chip{ display:inline-block; width:22px; height:22px; margin-right:7px; vertical-align:middle; border-radius:50%; object-fit:cover; border:1px solid rgba(60,40,18,.35); background:rgba(255,255,255,.4); }
+.admin-entry .logo-chip{ width:20px; height:20px; }
+.dash--tv .logo-chip{ width:clamp(30px,3vw,46px); height:clamp(30px,3vw,46px); margin-right:12px; border-width:2px; }
 .selfie__close{ margin-top:10px; min-height:44px; padding:8px 20px; color:var(--paper-edge); font-size:.8rem; letter-spacing:.12em; text-transform:uppercase; text-decoration:underline; text-underline-offset:3px; }
 .selfie [hidden]{ display:none !important; }
 /* levende kamera med rammen på */

@@ -174,6 +174,13 @@
         <button type="button" class="selfie__primary" id="selfie-share">Del bildet</button>
         <a class="selfie__secondary" id="selfie-save" download>Lagre bildet</a>
         <button type="button" class="selfie__secondary" id="selfie-retake">Ta nytt bilde</button>
+        <div class="selfie__logo" id="selfie-logo" hidden>
+          <img class="selfie__logo-img" id="selfie-logo-img" alt="">
+          <div class="selfie__logo-body">
+            <p class="selfie__note" id="selfie-logo-note"></p>
+            <button type="button" class="selfie__secondary" id="selfie-logo-btn"></button>
+          </div>
+        </div>
         <p class="selfie__note" id="selfie-note">Bildet blir bare på denne mobilen.</p>
       </div>
       <button type="button" class="selfie__close" id="selfie-close">Lukk</button>
@@ -210,7 +217,7 @@
 </div>
 
 <!-- Real data + logic (CONFIG, UI_TEXT, Storage, scoring) — verbatim copy of script.js, init() neutralised -->
-<script src="script.js?v=20261219b"></script>
+<script src="script.js?v=20261221a"></script>
 
 <!-- Evidence Board view layer (reuses the globals above; declares nothing that collides) -->
 <script>
@@ -1399,7 +1406,7 @@ async function finishGame(){
   if(Storage._firebase){ const sent = PendingResults.send(pending); await withTimeout(sent, 2500, false); }
   else Storage._local.saveEntry(state.mysteryId, entry);   // uten Firebase: lokal tidstavle nå, køen sendes når Firebase virker igjen
   state.myTotal = totalTime;
-  const rec = { mysteryId:state.mysteryId, teamName:state.teamName, players:state.players||0, runId:state.runId||null, startTime:state.startTime, elapsed:state.elapsed, hintsUsed:state.hintsUsed, gaveUpCount:state.gaveUpCount, wrongCount:state.wrongCount||0, totalTime, solved:state.solved, ts:Date.now(), fbSent:false };
+  const rec = { mysteryId:state.mysteryId, key:pending.key, teamName:state.teamName, players:state.players||0, runId:state.runId||null, startTime:state.startTime, elapsed:state.elapsed, hintsUsed:state.hintsUsed, gaveUpCount:state.gaveUpCount, wrongCount:state.wrongCount||0, totalTime, solved:state.solved, ts:Date.now(), fbSent:false };
   try { localStorage.setItem(RESULT_KEY, JSON.stringify(rec)); } catch(e){}
   await showResult(rec);
 }
@@ -1446,7 +1453,7 @@ async function showResult(rec){
   // etter omlasting kan resultatet vises før Firebase er koblet til: vent på den, ellers leses en tom lokal liste
   let entries=null; try { await withTimeout(Promise.resolve(storageReadyPromise), 4000); const got = await withTimeout(Storage.getEntries(rec.mysteryId), 6000, null); entries = got ? onlyTodayForHafslund(rec.mysteryId, got) : null; } catch(e){ entries=null; }
   // eget resultat som fortsatt venter i køen (dårlig nett): vis plasseringen likevel
-  if(entries && !entries.some(e=> e.team===rec.teamName && (e.totalTime||e.time)===rec.totalTime)) entries.push({ team:rec.teamName, time:rec.elapsed, totalTime:rec.totalTime });
+  if(entries && !entries.some(e=> e.team===rec.teamName && (e.totalTime||e.time)===rec.totalTime)) entries.push({ team:rec.teamName, time:rec.elapsed, totalTime:rec.totalTime, ...(rec.key ? { _key:rec.key, mysteryId:rec.mysteryId } : {}) });
   if(entries){ entries.sort((a,b)=>(a.totalTime||a.time)-(b.totalTime||b.time)); renderTidstavle(entries, rec.totalTime); }
   else $("#tid-list").innerHTML=`<div class="lb-empty">${L("Fikk ikke hentet tidstavlen. Sjekk nettet og åpne siden på nytt.","Could not load the time board. Check your connection and reload the page.","Fekk ikkje henta tidstavla. Sjekk nettet og opne sida på nytt.")}</div>`;
 }
@@ -1492,8 +1499,24 @@ function renderTidstavle(entries, myTotal){
     if(row.gap) return `<div class="tid-gap">· · ·</div>`;
     const rk=row.i+1, rcls = rk<=3?` r${rk}`:"", you = (row.i===myIdx);
     const t = row.e.totalTime||row.e.time;
-    return `<div class="tid-row${you?' you':''}${rcls}"><span class="tid-rank">${rk}</span><span class="tid-team">${esc(row.e.team)}${you?'<span class="tid-you-tag"> ← '+L("dere!","you!","dykk!")+'</span>':''}</span><span class="tid-time">${fmtT(t)}</span></div>`;
+    return `<div class="tid-row${you?' you':''}${rcls}"${lkAttr(row.e)}><span class="tid-rank">${rk}</span><span class="tid-team">${esc(row.e.team)}${you?'<span class="tid-you-tag"> ← '+L("dere!","you!","dykk!")+'</span>':''}</span><span class="tid-time">${fmtT(t)}</span></div>`;
   }).join("");
+  fillLogos($("#tid-list"), ".tid-team");
+}
+
+/* Lagets logo på tidstavlen: et lite utsnitt av lagbildet, lagt til av laget selv (samtykke).
+   Radene får data-lk (mysterium/nøkkel). Logoen hentes etterpå og settes inn foran lagnavnet, så listen aldri venter på bildene. */
+function lkAttr(e){ return (e && e._key != null && e.mysteryId) ? ` data-lk="${esc(e.mysteryId)}/${esc(String(e._key))}"` : ""; }
+async function fillLogos(root, nameSel){
+  if(!root || !Storage._firebase) return;
+  await Promise.all([...root.querySelectorAll("[data-lk]")].map(async row=>{
+    const i = row.dataset.lk.indexOf("/");
+    const url = await withTimeout(Storage.getLogo(row.dataset.lk.slice(0,i), row.dataset.lk.slice(i+1)), 5000, null);
+    if(!url || !row.isConnected || row.querySelector(".logo-chip")) return;
+    const host = row.querySelector(nameSel); if(!host) return;
+    const img = document.createElement("img"); img.className = "logo-chip"; img.src = url; img.alt = ""; img.decoding = "async";
+    host.prepend(img);
+  }));
 }
 
 /* feedback */
@@ -1510,9 +1533,10 @@ $("#fb-submit").addEventListener("click", async ()=>{
 
 /* =========================================================================
    LAGBILDE: selfie med sakens tittel, tid, lagnavn og plassering.
-   Bildet settes sammen i et canvas på mobilen og lastes aldri opp.
+   Bildet settes sammen i et canvas på mobilen og lastes aldri opp. Eneste unntak: et lite 96 px utsnitt som laget
+   selv kan velge å vise som logo på tidstavlen (logos/{mysterium}/{nøkkel}, skrives én gang, bare admin fjerner).
    ========================================================================= */
-let lastRec = null, selfieUrl = null, selfieFile = null;
+let lastRec = null, selfieUrl = null, selfieFile = null, selfieThumb = null;
 const SELFIE_W = 1080, SELFIE_H = 1350;   // 4:5, passer både Instagram-feed og story
 const PREVIEW_SCALE = 720 / SELFIE_W;     // forhåndsvisningen tegnes i lavere oppløsning, bildet i full
 // reserve: kameraappen via filvelgeren (ingen getUserMedia, eller kameraet nektet)
@@ -1522,6 +1546,7 @@ $("#selfie-retake").addEventListener("click", openSelfieCam);
 $("#selfie-fallback").addEventListener("click", ()=>{ stopSelfieCam(); pickSelfie(); });
 $("#selfie-input").addEventListener("change", async e=>{
   const f = e.target.files && e.target.files[0]; if(!f || !lastRec) return;
+  selfieThumb = null;
   openSelfie(true);
   try { setSelfie(await composeSelfie(f, lastRec)); }
   catch(err){ console.warn("selfie", err); selfieFailed(); }
@@ -1532,7 +1557,7 @@ function selfieTexts(){
   $("#selfie-share").textContent = L("Del bildet","Share the picture","Del biletet");
   $("#selfie-save").textContent = L("Lagre bildet","Save the picture","Lagre biletet");
   $("#selfie-retake").textContent = L("Ta nytt bilde","Take a new photo","Ta nytt bilete");
-  $("#selfie-note").textContent = L("Bildet blir bare på denne mobilen.","The picture stays on this phone.","Biletet blir berre på denne mobilen.");
+  $("#selfie-note").textContent = L("Selve lagbildet blir bare på denne mobilen.","The team photo itself stays on this phone.","Sjølve lagbiletet blir berre på denne mobilen.");
   $("#selfie-close").textContent = L("Lukk","Close","Lukk");
   $("#selfie-fallback").textContent = L("Bruk kameraappen","Use the camera app","Bruk kameraappen");
   $("#selfie-shutter").setAttribute("aria-label", L("Ta bildet","Take the photo","Ta biletet"));
@@ -1540,6 +1565,7 @@ function selfieTexts(){
 }
 function openSelfie(busy){
   selfieTexts();
+  $("#selfie-logo").hidden = true;   // vises først når det nye bildet er ferdig (updateLogoUi)
   $("#selfie").classList.remove("is-cam"); $("#selfie-cam").hidden = true; $("#selfie-result").hidden = false;
   $("#selfie-busy").textContent = busy ? L("Lager bildet …","Making the picture …","Lagar biletet …") : "";
   if(busy){ ["#selfie-img","#selfie-share","#selfie-save","#selfie-retake"].forEach(s=> $(s).hidden = true); }
@@ -1550,6 +1576,7 @@ function openSelfie(busy){
 const selfieCam = { stream:null, raf:0, lay:null, facing:"user", mirror:true, starting:false };
 async function openSelfieCam(){
   if(!lastRec) return;
+  selfieThumb = null;
   // uten kamera-API (enkelte innebygde nettlesere): rett til kameraappen, mens trykket fortsatt teller som brukerhandling
   if(!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)){ pickSelfie(); return; }
   selfieTexts();
@@ -1607,6 +1634,7 @@ $("#selfie-shutter").addEventListener("click", async ()=>{
   const v = $("#selfie-video"); if(!selfieCam.stream || !v.videoWidth) return;
   const c = document.createElement("canvas"); c.width = SELFIE_W; c.height = SELFIE_H;
   paintSelfie(c.getContext("2d"), selfieCam.lay, v, v.videoWidth, v.videoHeight, selfieCam.mirror);
+  try { selfieThumb = makeThumb(v, v.videoWidth, v.videoHeight, selfieCam.mirror); } catch(e){ selfieThumb = null; }
   stopSelfieCam();
   if(navigator.vibrate) try { navigator.vibrate(30); } catch(e){}
   openSelfie(true);
@@ -1632,8 +1660,51 @@ function setSelfie(blob){
   const save = $("#selfie-save"); save.href = selfieUrl; save.download = name; save.hidden = false;
   save.classList.toggle("selfie__primary", !canShare); save.classList.toggle("selfie__secondary", canShare);
   $("#selfie-retake").hidden = false;
+  updateLogoUi();
   if(!finePointer) return; (canShare ? $("#selfie-share") : save).focus({ preventScroll:true });
 }
+
+/* Lagets logo: valgfritt. Bare et lite kvadratisk utsnitt (96 px) lastes opp, aldri hele lagbildet, og først etter at laget har sagt ja. */
+const THUMB = 96;
+function makeThumb(src, srcW, srcH, mirror){
+  const c = document.createElement("canvas"); c.width = c.height = THUMB; const x = c.getContext("2d");
+  const s = Math.min(srcW, srcH);
+  if(mirror){ x.translate(THUMB, 0); x.scale(-1, 1); }   // som i forhåndsvisningen
+  x.drawImage(src, (srcW-s)/2, (srcH-s)/2, s, s, 0, 0, THUMB, THUMB);
+  let url = c.toDataURL("image/jpeg", .72);
+  if(url.length > 11000) url = c.toDataURL("image/jpeg", .5);
+  return url;
+}
+function updateLogoUi(){
+  const box = $("#selfie-logo");
+  const ok = !!(selfieThumb && lastRec && lastRec.key && Storage._firebase);
+  box.hidden = !ok; if(!ok) return;
+  const done = !!lastRec.logoSent;
+  $("#selfie-logo-img").src = selfieThumb; $("#selfie-logo-img").hidden = done;
+  $("#selfie-logo-btn").hidden = done; $("#selfie-logo-btn").disabled = false;
+  $("#selfie-logo-btn").textContent = L("Bruk som lagets logo","Use as team logo","Bruk som logoen til laget");
+  $("#selfie-logo-note").textContent = done
+    ? L("Lagets logo vises på tidstavlen.","The team logo is shown on the time board.","Logoen til laget blir vist på tidstavla.")
+    : L("Vil dere ha et lite bilde av dere ved lagnavnet på tidstavlen?","Want a small picture of your team next to your name on the time board?","Vil de ha eit lite bilete av dykk ved lagnamnet på tidstavla?");
+}
+$("#selfie-logo-btn").addEventListener("click", async ()=>{
+  if(!selfieThumb || !lastRec || !lastRec.key || lastRec.logoSent) return;
+  const yes = await showConfirm(
+    L("Alle på laget må si ja til dette. Et lite utsnitt av bildet blir synlig for alle som ser tidstavlen, også på skjermen på hotellet. Dere kan ikke fjerne det selv etterpå, men det kan slettes på forespørsel.",
+      "Everyone on the team must agree. A small crop of the picture will be visible to anyone who sees the time board, including the screen at the hotel. You cannot remove it yourselves afterwards, but it can be deleted on request.",
+      "Alle på laget må seie ja til dette. Eit lite utsnitt av biletet blir synleg for alle som ser tidstavla, også på skjermen på hotellet. De kan ikkje fjerne det sjølve etterpå, men det kan slettast på førespurnad."),
+    L("Ja, vis bildet","Yes, show it","Ja, vis biletet"), L("Avbryt","Cancel","Avbryt"), L("LAGETS LOGO","TEAM LOGO","LOGOEN TIL LAGET"));
+  if(!yes) return;
+  const btn = $("#selfie-logo-btn"); btn.disabled = true;
+  let res;
+  try { res = await withTimeout(Storage.saveLogo(lastRec.mysteryId, lastRec.key, selfieThumb).then(()=>"ok"), 8000, "slow"); }
+  catch(err){ console.warn("logo", err); btn.disabled = false; await showAlert(L("Fikk ikke lagt til bildet. Prøv igjen.","Could not add the picture. Please try again.","Fekk ikkje lagt til biletet. Prøv igjen."), L("LAGETS LOGO","TEAM LOGO","LOGOEN TIL LAGET")); return; }
+  if(res === "slow"){ btn.disabled = false; await showAlert(L("Dårlig nett. Bildet legges til når nettet er tilbake, så hold siden åpen.","Poor connection. The picture is added when the connection is back, so keep the page open.","Dårleg nett. Biletet blir lagt til når nettet er tilbake, så hald sida open."), L("LAGETS LOGO","TEAM LOGO","LOGOEN TIL LAGET")); return; }
+  lastRec.logoSent = true;
+  const rec = loadResult(); if(rec){ rec.logoSent = true; try { localStorage.setItem(RESULT_KEY, JSON.stringify(rec)); } catch(e){} }
+  updateLogoUi();
+  fillLogos($("#tid-list"), ".tid-team");
+});
 // en nettside kan ikke sende bildet rett inn i en bestemt app, så knappen åpner mobilens delemeny med bildet
 $("#selfie-share").addEventListener("click", ()=>{ if(selfieFile) navigator.share({ files:[selfieFile], title: state.mystery ? state.mystery.name : "Hotellmysteriet" }).catch(()=>{}); });
 $("#selfie-close").addEventListener("click", ()=>{ stopSelfieCam(); $("#selfie").classList.remove("open"); $("#btn-selfie").focus({ preventScroll:true }); });
@@ -1656,6 +1727,7 @@ async function composeSelfie(file, rec){
   const url = URL.createObjectURL(file);
   try {
     const img = new Image(); img.src = url; await img.decode();
+    try { selfieThumb = makeThumb(img, img.naturalWidth, img.naturalHeight, false); } catch(e){ selfieThumb = null; }
     try { await Promise.all([document.fonts.load('700 64px "Playfair Display"'), document.fonts.load('400 30px "Special Elite"')]); } catch(e){}
     const c = document.createElement("canvas"); c.width = SELFIE_W; c.height = SELFIE_H;
     paintSelfie(c.getContext("2d"), selfieLayout(rec), img, img.naturalWidth, img.naturalHeight, false);
@@ -1807,8 +1879,9 @@ function renderLBEntries(entries, mixed){
     const mystery = (mixed && e.mysteryId) ? getMysteryName(e.mysteryId) : "";   // navnet trengs bare når flere mysterier vises samlet
     const parts = [mystery, e.date||""].filter(Boolean);
     const meta = parts.length ? parts.join(" · ") : "";
-    return `<div class="tid-row${rcls}"><span class="tid-rank">${rk}</span><span class="tid-team">${esc(e.team)}${meta?`<span style="font-size:.62rem;color:var(--ink-faint)"> · ${esc(meta)}</span>`:""}</span><span class="tid-time">${fmtT(t)}</span></div>`;
+    return `<div class="tid-row${rcls}"${lkAttr(e)}><span class="tid-rank">${rk}</span><span class="tid-team">${esc(e.team)}${meta?`<span style="font-size:.62rem;color:var(--ink-faint)"> · ${esc(meta)}</span>`:""}</span><span class="tid-time">${fmtT(t)}</span></div>`;
   }).join("");
+  fillLogos(list, ".tid-team");
 }
 
 async function loadLB(mysteryId, activeBtn){
@@ -1837,6 +1910,14 @@ async function loadLB(mysteryId, activeBtn){
       const del=document.createElement("button"); del.className="admin-del"; del.textContent=L("Slett","Delete");
       del.addEventListener("click", async ()=>{ try { await Storage.deleteEntry(e.mysteryId||mysteryId, e._key); } catch(err){ await adminDenied(); } loadLB(mysteryId, activeBtn); });
       row.appendChild(del); ae.appendChild(row);
+      // lagets logo (hvis laget la til en): vis den og la admin fjerne bare bildet
+      if(e._key != null) Storage.getLogo(e.mysteryId||mysteryId, e._key).then(url=>{
+        if(!url || !row.isConnected) return;
+        const chip=document.createElement("img"); chip.className="logo-chip"; chip.src=url; chip.alt=""; row.firstElementChild.prepend(chip);
+        const rm=document.createElement("button"); rm.className="admin-del"; rm.textContent=L("Fjern bilde","Remove photo");
+        rm.addEventListener("click", async ()=>{ try { await Storage.deleteLogo(e.mysteryId||mysteryId, e._key); } catch(err){ await adminDenied(); } loadLB(mysteryId, activeBtn); });
+        row.insertBefore(rm, del);
+      });
     });
   } else box.style.display="none";
 }
@@ -1942,11 +2023,12 @@ async function openDashboard(onlyId, silent){
     const todays = board.filter(e=> e.date && String(e.date).slice(0,10)===today);
     const list = (rows) => `<ol class="leaders">${rows.map((e,i)=>{
       const cls=["gold","silver","bronze"][i]||"";
-      return `<li><span class="lead__rank ${cls}">${i+1}</span><div class="lead__info"><div class="lead__team">${esc(e.team)}</div></div><span class="lead__time">${fmtT(tt(e))}</span></li>`;
+      return `<li${lkAttr(e)}><span class="lead__rank ${cls}">${i+1}</span><div class="lead__info"><div class="lead__team">${esc(e.team)}</div></div><span class="lead__time">${fmtT(tt(e))}</span></li>`;
     }).join("")}</ol>`;
     $("#dash-cases").innerHTML = board.length
       ? `<h3 class="dash-sub">${L("I dag","Today")}</h3>${todays.length ? list(todays.slice(0,8)) : `<div class="dash-empty">${L("Ingen lag i mål i dag ennå.","No teams have finished today yet.")}</div>`}<h3 class="dash-sub">${L("Beste tider","Best times")}</h3>${list(board.slice(0,10))}`
       : `<div class="dash-empty">${L("Ingen tider ennå.","No times yet.")}</div>`;
+    fillLogos($("#dash-cases"), ".lead__team");
   } else {
     $("#dash-cases").innerHTML = active.length ? active.slice().sort((a,b)=>b.plays-a.plays).map(s=>{
       const avg = s.plays? fmtT(Math.round(s.totalTime/s.plays)).replace(/^00:/,"") : "–";

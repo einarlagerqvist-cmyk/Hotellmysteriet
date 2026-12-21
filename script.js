@@ -2265,12 +2265,41 @@ const Storage = {
     },
     // Sletting krever innlogget admin. Feil kastes videre så UI-et kan si fra i stedet for å late som det gikk.
     async deleteEntry(mysteryId, key) {
-        if (this._firebase) { await this._firebase.ref(`times/${mysteryId}/${key}`).remove(); return; }
+        if (this._firebase) {
+            await this._firebase.ref(`times/${mysteryId}/${key}`).remove();
+            try { await this.deleteLogo(mysteryId, key); } catch (e) {}   // lagbildet hører til resultatet
+            return;
+        }
         this._local.deleteEntry(mysteryId, key);
+    },
+    // Lagets logo: et lite JPEG-utsnitt av lagbildet (data-URL), lagret under samme nøkkel som resultatet.
+    // Bare med samtykke, og bare i Firebase. Skrives én gang; bare admin kan fjerne det.
+    _logos: new Map(),
+    async saveLogo(mysteryId, key, dataUrl) {
+        if (!this._firebase) throw new Error("no-firebase");
+        await this._firebase.ref(`logos/${mysteryId}/${key}`).set(dataUrl);
+        this._logos.set(`${mysteryId}/${key}`, dataUrl);
+    },
+    async getLogo(mysteryId, key) {
+        const k = `${mysteryId}/${key}`;
+        if (this._logos.has(k)) return this._logos.get(k);
+        if (!this._firebase || !mysteryId || !key) return null;
+        try {
+            const v = (await this._firebase.ref(`logos/${k}`).once("value")).val();
+            if (typeof v === "string" && v) { this._logos.set(k, v); return v; }
+        } catch (e) {}
+        return null;   // ingen logo huskes ikke, så et bilde som kommer senere vises neste gang
+    },
+    async deleteLogo(mysteryId, key) {
+        if (!this._firebase) return;
+        await this._firebase.ref(`logos/${mysteryId}/${key}`).remove();
+        this._logos.delete(`${mysteryId}/${key}`);
     },
     async clearAll() {
         if (this._firebase) {
-            await this._firebase.ref("times").remove(); await this._firebase.ref("feedback").remove(); await this._firebase.ref("visits").remove(); return;
+            await this._firebase.ref("times").remove(); await this._firebase.ref("feedback").remove(); await this._firebase.ref("visits").remove();
+            try { await this._firebase.ref("logos").remove(); } catch (e) {}
+            return;
         }
         this._local.clearAll();
     },
